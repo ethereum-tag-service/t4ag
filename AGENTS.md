@@ -26,6 +26,13 @@ CI (`.github/workflows/ci.yml`) runs the same steps on pull requests and `main`.
 - **Edit code by hand.** No script-based bulk edits.
 - **Copy** (README, UI, comms): state the fact and stop. Lexicon and copy rules: [CLAUDE.md](./CLAUDE.md#lexicon-policy-4).
 
+## Issue Tracker (bd)
+
+t4.ag work is tracked with `bd` (beads), prefix `t4ag`. Run `bd prime` for commands.
+
+- **Local-only.** `.beads/` is gitignored and the tracker has no Dolt remote. This repo is public: never commit `.beads/`, add a `sync:` block or Dolt remote, or run `bd dolt push`.
+- ETS and Tagcaster each have their own tracker. To read or write another one, set `BEADS_DIR` for that command: `BEADS_DIR=<ets-checkout>/.beads bd show ets-k5p9`. `bd where` prints the database a command will use.
+
 ## Layout
 
 See [CLAUDE.md](./CLAUDE.md#key-files). Interface contract: [SPEC.md](./SPEC.md). Deploy and incidents: [DEPLOY-OPS.md](./DEPLOY-OPS.md).

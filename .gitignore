@@ -26,3 +26,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Beads tracker: local-only, never committed or pushed
+.beads/
+.dolt/
+*.db
+.beads-credential-key
+*.gate.lock*
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# screenshots
+screenshots/
