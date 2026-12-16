@@ -18,6 +18,11 @@ Copy `.env.example` to `.env.local` for local dev. Vercel environments pull from
 
 ## Vercel Project Setup
 
+Production pages on `sepolia.t4.ag` and `t4.ag` share the ETS Ecosystem
+GA4 web stream with ets.xyz (`G-Q5H2FK7PK9`). The root layout gates the
+Google tag by Vercel environment and hostname. Preview and local builds
+skip it. Report each host separately during the mainnet transition.
+
 1. **Project**: the Vercel project `ets-t4ag` is connected to the GitHub repo `ethereum-tag-service/t4ag`. Root Directory is empty (repo root), Node.js is 24.x, and production deploys from `main`.
 
 2. **Set environment variables** in Vercel Dashboard or CLI (`NEXT_PUBLIC_SUBGRAPH_URL` only to override the data endpoint):
