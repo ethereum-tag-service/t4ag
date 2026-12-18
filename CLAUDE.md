@@ -22,7 +22,6 @@ This repo was split out of the ETS monorepo (`apps/t4ag`) at ETS commit `286be69
 - `lib/types.ts` — `TagSummary`, `TagDetail`, `TagStatus`, `isTagMinted` helper
 - `lib/vendor/contracts/` — vendored from ETS (v2, commit `5b8fb91a`): ABIs, Base Sepolia v2 addresses, and `tagCoinMint.ts` + `tag-coin-mint/` (`prepareTagCoinMint`); do not edit, re-vendor
 - `lib/mint-plan.ts` — the mint as plain logic (`runMint`: read the tag ID on chain, create the tag if needed, prepare, mint) and the failure messages; wallet and chain are injected, unit tested
-- `hooks/use-reward-slots.ts` — unused since v2 (ETSToken has no `getRewardSlots`); kept pending an owner decision on deleting it
 - `hooks/use-tag-detail.ts` — tag fetcher with `retryKey` for explicit re-fetch
 - `lib/tag-copy.ts` — data-dependent user copy: state labels, counts, CTA, share text, index-lag check (unit tested)
 - `components/mint-tag-form.tsx` — mint form + wallet flow states

@@ -10,7 +10,12 @@
  */
 
 import { getErrorMessage } from "@/lib/errors";
-import { type PreparedTagCoinMint, TagCoinMintError } from "@/lib/vendor/contracts/tagCoinMint";
+import { ETSChannelABI, ETSTokenABI } from "@/lib/vendor/contracts/abis";
+import {
+  type PrepareTagCoinMintParameters,
+  type PreparedTagCoinMint,
+  TagCoinMintError,
+} from "@/lib/vendor/contracts/tagCoinMint";
 
 type Hex = `0x${string}`;
 
@@ -25,12 +30,21 @@ export type MintProgress =
   | { step: "prepare"; stepNumber: number; stepCount: number }
   | { step: "mint"; stepNumber: number; stepCount: number; waiting: "wallet" | "chain"; hash?: Hex };
 
+/** The part of a transaction receipt a mint reads. */
+export interface MintReceipt {
+  status: "success" | "reverted";
+  blockNumber: bigint;
+}
+
 export interface MintDeps {
-  /** ETSToken.getTagIdByString("#x"): 0 when the tag does not exist. */
-  readTagId: () => Promise<bigint>;
+  /**
+   * ETSToken.getTagIdByString("#x"): 0 when the tag does not exist. With `blockNumber`, read
+   * at that block (the creation's receipt block, which the node that served the receipt has).
+   */
+  readTagId: (blockNumber?: bigint) => Promise<bigint>;
   /** Sends ETSChannel.getOrCreateTagIds(["#x"]) from the minter; resolves with the hash once signed. */
   createTag: () => Promise<Hex>;
-  waitForReceipt: (hash: Hex) => Promise<"success" | "reverted">;
+  waitForReceipt: (hash: Hex) => Promise<MintReceipt>;
   /** prepareTagCoinMint for the tag, through the channel, from the minter. */
   prepare: (tagId: bigint) => Promise<PreparedTagCoinMint>;
   /** Sends ETSChannel.mintTagCoin(prepared.tagId, prepared.mint) with prepared.value; resolves with the hash once signed. */
@@ -50,24 +64,43 @@ export interface MintResult {
 export class MintFlowError extends Error {
   readonly step: "create" | "prepare" | "mint";
   readonly cause: unknown;
-  /** The creation transaction, when this mint sent one (it may have reverted: see `tagId`). */
+  /** The creation transaction, when this mint sent one (it may have reverted or be unconfirmed). */
   readonly createHash: Hex | null;
-  /** The tag's onchain ID when the failure came after it was read as existing; null otherwise. */
+  /** True when this mint's creation transaction succeeded: the tag is on ETS, and a retry mints only. */
+  readonly tagCreated: boolean;
+  /** The tag's onchain ID, when it was read; null otherwise (also after a creation whose ID read failed). */
   readonly tagId: bigint | null;
 
-  constructor(step: "create" | "prepare" | "mint", cause: unknown, createHash: Hex | null, tagId: bigint | null) {
+  constructor(
+    step: "create" | "prepare" | "mint",
+    cause: unknown,
+    state: { createHash: Hex | null; tagCreated: boolean; tagId: bigint | null },
+  ) {
     super(cause instanceof Error ? cause.message : String(cause));
     this.name = "MintFlowError";
     this.step = step;
     this.cause = cause;
-    this.createHash = createHash;
-    this.tagId = tagId;
+    this.createHash = state.createHash;
+    this.tagCreated = state.tagCreated;
+    this.tagId = state.tagId;
   }
+}
 
-  /** True when this mint created the tag and then failed: a retry mints only. */
-  get tagCreated(): boolean {
-    return this.createHash !== null && this.tagId !== null;
+/** A failure to read a new tag's ID after its creation transaction succeeded. */
+class TagIdUnreadError extends Error {
+  constructor(readonly reason: unknown) {
+    super("The tag ID could not be read after the creation.");
+    this.name = "TagIdUnreadError";
   }
+}
+
+/** viem's WaitForTransactionReceiptTimeoutError: the transaction was sent and is not confirmed yet. */
+export function isNotConfirmedYet(err: unknown): boolean {
+  const cause = err instanceof MintFlowError ? err.cause : err;
+  for (let e: unknown = cause; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
+    if ((e as { name?: string }).name === "WaitForTransactionReceiptTimeoutError") return true;
+  }
+  return false;
 }
 
 /** The transactions a mint takes, given the tag's onchain ID (0: no tag). */
@@ -80,10 +113,97 @@ export function tagInput(tagName: string): string {
   return `#${tagName}`;
 }
 
-/** The calls a mint sends, for the "About to call" panel. `tagId` null: the tag does not exist. */
-export function functionCalls(tagName: string, tagId: string | null): string[] {
-  if (tagId === null) return [`getOrCreateTagIds(["${tagInput(tagName)}"])`, "mintTagCoin(<new tag ID>, mint)"];
-  return [`mintTagCoin(${tagId}, mint)`];
+/**
+ * The calls a mint sends, for the "About to call" panel. `onEts` false: the tag does not
+ * exist. `tagId` null with `onEts`: created by this form, its ID not read yet.
+ */
+export function functionCalls(tagName: string, onEts: boolean, tagId: string | null): string[] {
+  if (!onEts) return [`getOrCreateTagIds(["${tagInput(tagName)}"])`, "mintTagCoin(<new tag ID>, mint)"];
+  return [`mintTagCoin(${tagId ?? "<tag ID>"}, mint)`];
+}
+
+/** A contract read, as the form's public client takes it. */
+export interface ContractRead {
+  address: Hex;
+  abi: unknown;
+  functionName: string;
+  args: readonly unknown[];
+  blockNumber?: bigint;
+}
+
+/** A contract write, as the form's wallet takes it. `account` pins the minter. */
+export interface ContractWrite {
+  chainId: number;
+  account: Hex;
+  address: Hex;
+  abi: unknown;
+  functionName: string;
+  args: readonly unknown[];
+  value?: bigint;
+}
+
+/** What `buildMintDeps` needs: the addresses, the minter, and the chain and wallet as plain functions. */
+export interface MintEnvironment {
+  chainId: number;
+  etsToken: Hex;
+  channel: Hex;
+  /** The connected account: the creator of a new tag and the minter, who sends both transactions. */
+  minter: Hex;
+  tagName: string;
+  readContract: (call: ContractRead) => Promise<unknown>;
+  waitForReceipt: (hash: Hex) => Promise<MintReceipt>;
+  writeContract: (call: ContractWrite) => Promise<Hex>;
+  /** prepareTagCoinMint bound to the public client. */
+  prepareMint: (parameters: PrepareTagCoinMintParameters) => Promise<PreparedTagCoinMint>;
+  signal?: AbortSignal;
+  onSeedProgress?: (attempts: number) => void;
+  onProgress: (progress: MintProgress) => void;
+}
+
+/** The calls a mint makes, built from the environment. Pure: every side effect is in `env`. */
+export function buildMintDeps(env: MintEnvironment): MintDeps {
+  const tag = tagInput(env.tagName);
+  return {
+    readTagId: async (blockNumber) =>
+      (await env.readContract({
+        address: env.etsToken,
+        abi: ETSTokenABI,
+        functionName: "getTagIdByString",
+        args: [tag],
+        ...(blockNumber === undefined ? {} : { blockNumber }),
+      })) as bigint,
+    createTag: () =>
+      env.writeContract({
+        chainId: env.chainId,
+        account: env.minter,
+        address: env.channel,
+        abi: ETSChannelABI,
+        functionName: "getOrCreateTagIds",
+        args: [[tag]],
+      }),
+    waitForReceipt: env.waitForReceipt,
+    prepare: (tagId) =>
+      env.prepareMint({
+        etsToken: env.etsToken,
+        channel: env.channel,
+        tagId,
+        minter: env.minter,
+        ttlSeconds: MINT_TTL_SECONDS,
+        ...(env.signal ? { signal: env.signal } : {}),
+        ...(env.onSeedProgress ? { onSeedProgress: env.onSeedProgress } : {}),
+      }),
+    sendMint: (prepared) =>
+      env.writeContract({
+        chainId: env.chainId,
+        account: env.minter,
+        address: env.channel,
+        abi: ETSChannelABI,
+        functionName: "mintTagCoin",
+        args: [prepared.tagId, prepared.mint],
+        value: prepared.value,
+      }),
+    onProgress: env.onProgress,
+  };
 }
 
 /**
@@ -96,18 +216,25 @@ export async function runMint(deps: MintDeps): Promise<MintResult> {
   const steps = mintSteps(tagId);
   const stepCount = steps.length;
   let createHash: Hex | null = null;
+  let tagCreated = false;
 
   if (steps[0] === "create") {
     try {
       deps.onProgress({ step: "create", stepNumber: 1, stepCount, waiting: "wallet" });
       createHash = await deps.createTag();
       deps.onProgress({ step: "create", stepNumber: 1, stepCount, waiting: "chain", hash: createHash });
-      const status = await deps.waitForReceipt(createHash);
-      if (status !== "success") throw new Error("The transaction that creates the tag reverted.");
-      tagId = await deps.readTagId();
-      if (tagId === BigInt(0)) throw new Error("The tag was not found on ETS after its creation.");
+      const receipt = await deps.waitForReceipt(createHash);
+      if (receipt.status !== "success") throw new Error("The transaction that creates the tag reverted.");
+      tagCreated = true;
+      // At the receipt's block: a load-balanced node may not have reached it at "latest" yet.
+      try {
+        tagId = await deps.readTagId(receipt.blockNumber);
+      } catch (err) {
+        throw new TagIdUnreadError(err);
+      }
+      if (tagId === BigInt(0)) throw new TagIdUnreadError(new Error("The tag ID read as 0."));
     } catch (err) {
-      throw new MintFlowError("create", err, createHash, null);
+      throw new MintFlowError("create", err, { createHash, tagCreated, tagId: tagCreated && tagId ? tagId : null });
     }
   }
 
@@ -117,7 +244,7 @@ export async function runMint(deps: MintDeps): Promise<MintResult> {
     deps.onProgress({ step: "prepare", stepNumber, stepCount });
     prepared = await deps.prepare(tagId);
   } catch (err) {
-    throw new MintFlowError("prepare", err, createHash, tagId);
+    throw new MintFlowError("prepare", err, { createHash, tagCreated, tagId });
   }
 
   let mintHash: Hex | undefined;
@@ -125,10 +252,10 @@ export async function runMint(deps: MintDeps): Promise<MintResult> {
     deps.onProgress({ step: "mint", stepNumber, stepCount, waiting: "wallet" });
     mintHash = await deps.sendMint(prepared);
     deps.onProgress({ step: "mint", stepNumber, stepCount, waiting: "chain", hash: mintHash });
-    const status = await deps.waitForReceipt(mintHash);
-    if (status !== "success") throw new Error("The mint transaction reverted.");
+    const receipt = await deps.waitForReceipt(mintHash);
+    if (receipt.status !== "success") throw new Error("The mint transaction reverted.");
   } catch (err) {
-    throw new MintFlowError("mint", err, createHash, tagId);
+    throw new MintFlowError("mint", err, { createHash, tagCreated, tagId });
   }
 
   return { tagId, createHash, mintHash, coin: prepared.coin };
@@ -178,6 +305,15 @@ export function mintErrorMessage(err: unknown, tagName: string): string | null {
     return prepareErrorMessage(cause, tagName);
   }
   if (isUserRejection(cause)) return "The request was rejected in the wallet.";
+  if (isNotConfirmedYet(cause)) {
+    return flow?.step === "create"
+      ? `The transaction that creates #${tagName} is not confirmed yet. Check it before trying again.`
+      : "The mint transaction is not confirmed yet. Check it before trying again.";
+  }
+  if (cause instanceof TagIdUnreadError) {
+    const reason = getErrorMessage(cause.reason);
+    return `The transaction that creates #${tagName} confirmed. Its tag ID could not be read yet${reason ? ` (${reason})` : ""}.`;
+  }
   const detail = getErrorMessage(cause);
   if (flow?.step === "create") return `#${tagName} was not created. ${detail ?? ""}`.trim();
   if (flow?.step === "mint") {

@@ -7,17 +7,16 @@ import { useResolvedChannel } from "@/hooks/use-resolved-channel";
 import { pendingTagLookup, useTagDetail } from "@/hooks/use-tag-detail";
 import { CHAIN, CHAIN_ID, DEPLOYMENT_ENV, EXPLORER_URL } from "@/lib/config";
 import {
-  MINT_TTL_SECONDS,
   MintFlowError,
   type MintProgress,
+  buildMintDeps,
   functionCalls,
+  isNotConfirmedYet,
   mintErrorMessage,
   runMint,
-  tagInput,
 } from "@/lib/mint-plan";
 import { TAG_STATE_LABEL, mintCtaLabel, shareTextForMintSuccess } from "@/lib/tag-copy";
 import { isTagMinted } from "@/lib/types";
-import { ETSChannelABI, ETSTokenABI } from "@/lib/vendor/contracts/abis";
 import { getContractAddresses } from "@/lib/vendor/contracts/deployments";
 import { prepareTagCoinMint } from "@/lib/vendor/contracts/tagCoinMint";
 import { AlertCircle, CheckCircle, ExternalLink } from "lucide-react";
@@ -95,9 +94,12 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
   const [progress, setProgress] = useState<MintProgress | null>(null);
   const [seedsTried, setSeedsTried] = useState(0);
   const [createHash, setCreateHash] = useState<Hex | null>(null);
-  // The tag's ID once this form created it, until the subgraph indexes it.
-  const [createdTagId, setCreatedTagId] = useState<string | null>(null);
+  // Set once this form's creation transaction succeeded, until the subgraph indexes the tag.
+  // The ID stays null when it could not be read after the creation.
+  const [created, setCreated] = useState<{ tagId: string | null } | null>(null);
   const [txHash, setTxHash] = useState<Hex | null>(null);
+  // The last failure was a transaction sent and not confirmed yet, not a failure.
+  const [notConfirmed, setNotConfirmed] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -116,8 +118,9 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
   // Until the lookup succeeds the tag may already have a coin; a mint then stops in preparation.
   const lookup = pendingTagLookup(tagLookup);
   const alreadyMinted = existingTag ? isTagMinted(existingTag) : false;
-  const onchainTagId = existingTag ? existingTag.id : createdTagId;
-  const existsButUnminted = onchainTagId !== null && !alreadyMinted;
+  const tagOnEts = Boolean(existingTag) || created !== null;
+  const onchainTagId = existingTag ? existingTag.id : (created?.tagId ?? null);
+  const existsButUnminted = tagOnEts && !alreadyMinted;
 
   const isCorrectChain = !chainId || chainId === CHAIN_ID;
   const { resolvedChannel, isConfigMissing } = useResolvedChannel();
@@ -174,7 +177,7 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
     state === "reconciling";
 
   // "Show the machine" — the exact calls this mint will send
-  const plannedCalls = functionCalls(tagName, onchainTagId);
+  const plannedCalls = functionCalls(tagName, tagOnEts, onchainTagId);
 
   const reconcile = useCallback(
     async (hash: Hex) => {
@@ -222,50 +225,33 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
     setCreateHash(null);
     setTxHash(null);
     setSeedsTried(0);
+    setNotConfirmed(false);
 
     try {
-      const result = await runMint({
-        readTagId: async () =>
-          (await publicClient.readContract({
-            address: etsToken,
-            abi: ETSTokenABI,
-            functionName: "getTagIdByString",
-            args: [tagInput(tagName)],
-          })) as bigint,
-        createTag: () =>
-          writeContractAsync({
-            chainId: CHAIN_ID,
-            address: channel,
-            abi: ETSChannelABI,
-            functionName: "getOrCreateTagIds",
-            args: [[tagInput(tagName)]],
-          }),
-        waitForReceipt: async (hash) => (await publicClient.waitForTransactionReceipt({ hash })).status,
-        prepare: (tagId) =>
-          prepareTagCoinMint(publicClient, {
-            etsToken,
-            channel,
-            tagId,
-            minter: address,
-            ttlSeconds: MINT_TTL_SECONDS,
-            signal: controller.signal,
-            onSeedProgress: setSeedsTried,
-          }),
-        sendMint: (prepared) =>
-          writeContractAsync({
-            chainId: CHAIN_ID,
-            address: channel,
-            abi: ETSChannelABI,
-            functionName: "mintTagCoin",
-            args: [prepared.tagId, prepared.mint],
-            value: prepared.value,
-          }),
+      const deps = buildMintDeps({
+        chainId: CHAIN_ID,
+        etsToken,
+        channel,
+        minter: address,
+        tagName,
+        readContract: (call) => publicClient.readContract(call as Parameters<typeof publicClient.readContract>[0]),
+        waitForReceipt: async (hash) => {
+          const receipt = await publicClient.waitForTransactionReceipt({ hash });
+          return { status: receipt.status, blockNumber: receipt.blockNumber };
+        },
+        // `account` pins the connected account: a wallet that switched accounts since is
+        // rejected instead of sending from a minter the mint was not prepared for.
+        writeContract: (call) => writeContractAsync(call as Parameters<typeof writeContractAsync>[0]),
+        prepareMint: (parameters) => prepareTagCoinMint(publicClient, parameters),
+        signal: controller.signal,
+        onSeedProgress: setSeedsTried,
         onProgress: (next) => {
           setProgress(next);
           if (next.step === "create" && next.hash) setCreateHash(next.hash);
           if (next.step === "mint" && next.hash) setTxHash(next.hash);
         },
       });
+      const result = await runMint(deps);
       reconcile(result.mintHash);
     } catch (err) {
       const message = mintErrorMessage(err, tagName);
@@ -273,8 +259,9 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
       console.error("[MintTagForm] Mint failed:", err);
       if (err instanceof MintFlowError) {
         setCreateHash(err.createHash);
-        if (err.tagCreated && err.tagId !== null) setCreatedTagId(err.tagId.toString());
+        if (err.tagCreated) setCreated({ tagId: err.tagId === null ? null : err.tagId.toString() });
       }
+      setNotConfirmed(isNotConfirmedYet(err));
       setError(message);
       setState("error");
     } finally {
@@ -406,9 +393,11 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
           <div className="flex items-start gap-3">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
             <div className="space-y-1.5">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-destructive">Mint failed</p>
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-destructive">
+                {notConfirmed ? "Not confirmed yet" : "Mint failed"}
+              </p>
               <p className="text-sm text-foreground">{error ?? "Something went wrong. Please try again."}</p>
-              {createdTagId && !existingTag && (
+              {created && !existingTag && (
                 <p className="text-sm text-muted-foreground">#{tagName} is on ETS. Try again mints its coin.</p>
               )}
             </div>
@@ -445,7 +434,7 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
                 ? "You'll be the coin's minter of record."
                 : "You'll be the tag's creator and the coin's minter of record."}
             </p>
-            {onchainTagId === null && !lookup.pending && (
+            {!tagOnEts && !lookup.pending && (
               <p className="text-sm leading-relaxed text-muted-foreground">
                 Two wallet confirmations: one creates #{tagName} on ETS, one mints its coin.
               </p>
