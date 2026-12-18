@@ -193,13 +193,9 @@ const TAG_DETAIL_FIELDS = `
   minter { id }
   mintChannel { id name }
   mintTxHash
-  poolId
+  coinVenueRef
   tagRemovedFromTaggingRecord
-  creatorEarningsEth
-  minterEarningsEth
-  channelEarningsEth
-  protocolEarningsEth
-  totalFeesEth
+  coinTaxAccruedEth
 `;
 
 // ---------------------------------------------------------------------------
@@ -207,12 +203,11 @@ const TAG_DETAIL_FIELDS = `
 // ---------------------------------------------------------------------------
 
 // Union of TAG_SUMMARY_FIELDS and TAG_DETAIL_FIELDS shapes. Detail-only fields are
-// optional here because:
-//   (a) summary queries don't return them, and the same RawTag type is used for both
-//       toTagSummary and toTagDetail (see below);
-//   (b) during a subgraph deploy window, the app may briefly query a schema version
-//       that pre-dates a field being added — the `?? "0"` fallbacks in toTagDetail
-//       keep the UI functional instead of crashing on a short-lived skew.
+// optional because summary queries don't return them, and the same RawTag type is
+// used for both toTagSummary and toTagDetail (see below). This gives no tolerance
+// for schema skew: a field the subgraph does not have fails the whole document, so
+// TAG_DETAIL_FIELDS must name only fields of the deployed schema (v0.1.6 on Base
+// Sepolia v2).
 interface RawTag {
   id: string;
   machineName: string;
@@ -227,14 +222,10 @@ interface RawTag {
   minter?: { id: string } | null;
   mintChannel?: { id: string; name: string } | null;
   mintTxHash?: string | null;
-  poolId?: string | null;
+  coinVenueRef?: string | null;
   tagAppliedInTaggingRecord?: string;
   tagRemovedFromTaggingRecord?: string;
-  creatorEarningsEth?: string;
-  minterEarningsEth?: string;
-  channelEarningsEth?: string;
-  protocolEarningsEth?: string;
-  totalFeesEth?: string;
+  coinTaxAccruedEth?: string;
 }
 
 function toTagSummary(raw: RawTag): TagSummary {
@@ -259,13 +250,9 @@ function toTagDetail(raw: RawTag): TagDetail {
     minter: raw.minter?.id ?? null,
     mintChannel: raw.mintChannel ?? null,
     mintTxHash: raw.mintTxHash ?? null,
-    poolId: raw.poolId ?? null,
+    coinVenueRef: raw.coinVenueRef ?? null,
     tagRemovedFromTaggingRecord: raw.tagRemovedFromTaggingRecord ?? "0",
-    creatorEarningsEth: raw.creatorEarningsEth ?? "0",
-    minterEarningsEth: raw.minterEarningsEth ?? "0",
-    channelEarningsEth: raw.channelEarningsEth ?? "0",
-    protocolEarningsEth: raw.protocolEarningsEth ?? "0",
-    totalFeesEth: raw.totalFeesEth ?? "0",
+    coinTaxAccruedEth: raw.coinTaxAccruedEth ?? "0",
   };
 }
 
