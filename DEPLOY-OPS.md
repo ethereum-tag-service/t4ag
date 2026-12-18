@@ -62,8 +62,7 @@ vercel promote <deployment-url> --yes
 ### Build Locally (verify before push)
 ```bash
 pnpm build
-# Check for errors — TypeScript errors are ignored (5 BigInt literals in
-# components/mint-tag-form.tsx; tsconfig targets ES6) but runtime issues will still surface
+# Type-checks and builds; a TypeScript error fails the build
 ```
 
 ## Pre-Deploy Verification
@@ -126,12 +125,12 @@ The home lists send the same two GET URLs for every visitor, and the CDN keeps e
 4. Fix the env var and redeploy
 
 ### Broken Mint Path
-**Symptoms:** Transactions revert, "Transaction failed" errors on all mints.
+**Symptoms:** "Mint failed" on all mints. The message names the cause: a preparation that stopped (`prepareTagCoinMint` error code: paused, minting off, venue disabled, node behind, clock off, terms kept changing) or a reverted transaction.
 
 **Steps:**
-1. Check if the channel contract is paused (`pausedByOwner`)
-2. Check if the user has sufficient ETH for gas + initial buy value
-3. Check if the ETS contracts are upgraded/paused
+1. Check if the channel contract is paused (`paused()` on the channel) and ETSToken (`paused()`)
+2. Check that ETSToken has an active launcher (`tagCoinLauncher()` non-zero) and the Clanker v5 factory has `launchCreationEnabled()`
+3. Check if the user has sufficient ETH for gas (the mint carries the venue's `nativeLaunchFee`, 0 on Base Sepolia)
 4. Try minting via CLI to isolate frontend vs contract issue:
    ```bash
    ets mint --tag "#test" --channel ETSChannel --network baseSepolia

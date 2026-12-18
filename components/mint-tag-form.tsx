@@ -5,41 +5,39 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { useResolvedChannel } from "@/hooks/use-resolved-channel";
 import { pendingTagLookup, useTagDetail } from "@/hooks/use-tag-detail";
-import { CHAIN, CHAIN_ID, EXPLORER_URL } from "@/lib/config";
-import { getErrorMessage } from "@/lib/errors";
+import { CHAIN, CHAIN_ID, DEPLOYMENT_ENV, EXPLORER_URL } from "@/lib/config";
+import {
+  MintFlowError,
+  type MintProgress,
+  buildMintDeps,
+  functionCalls,
+  isNotConfirmedYet,
+  mintErrorMessage,
+  runMint,
+} from "@/lib/mint-plan";
 import { TAG_STATE_LABEL, mintCtaLabel, shareTextForMintSuccess } from "@/lib/tag-copy";
 import { isTagMinted } from "@/lib/types";
-import { ETSChannelABI } from "@/lib/vendor/contracts/abis";
-import { AlertCircle, CheckCircle, ChevronDown, Coins, ExternalLink } from "lucide-react";
+import { getContractAddresses } from "@/lib/vendor/contracts/deployments";
+import { prepareTagCoinMint } from "@/lib/vendor/contracts/tagCoinMint";
+import { AlertCircle, CheckCircle, ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatEther, zeroAddress } from "viem";
 import { useAccount, useBalance, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
 
-const TAG_PER_ETH = 10_100_000_000n; // ~9.87e-11 ETH per TAG (PRD reference)
 const RECONCILE_INTERVAL = 10_000; // poll subgraph every 10s after tx success (data endpoint rate limits)
 const RECONCILE_MAX_ATTEMPTS = 6; // give up after ~60s
-const PRESET_TAG_AMOUNTS = [0, 250_000, 1_000_000, 5_000_000];
-const MAX_TAG_AMOUNT = 1_000_000_000;
 
-type MintState = "confirm" | "minting" | "success" | "reconciling" | "error";
+type MintState = "confirm" | "running" | "success" | "reconciling" | "error";
+
+type Hex = `0x${string}`;
 
 interface MintTagFormProps {
   tagName: string;
 }
 
-function formatTagCount(value: number): string {
-  return new Intl.NumberFormat("en-US").format(value);
-}
-
-function parseTagInput(raw: string): number {
-  const digits = raw.replace(/[^0-9]/g, "");
-  if (digits === "") return 0;
-  return Math.min(Number.parseInt(digits, 10), MAX_TAG_AMOUNT);
-}
-
 function formatEthAmount(valueWei: bigint): string {
-  if (valueWei === 0n) return "0";
+  if (valueWei === BigInt(0)) return "0";
   const raw = formatEther(valueWei);
   const [whole, fractional = ""] = raw.split(".");
   const trimmed = fractional.slice(0, 6).replace(/0+$/, "");
@@ -50,32 +48,83 @@ function truncateAddress(address: string): string {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
 
+function formatCount(value: number): string {
+  return new Intl.NumberFormat("en-US").format(value);
+}
+
+function TxLink({ hash, label }: { hash: Hex; label: string }) {
+  return (
+    <a
+      href={`${EXPLORER_URL}/tx/${hash}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1.5 font-mono text-xs text-primary hover:underline"
+    >
+      <ExternalLink className="h-3 w-3" />
+      {label}
+    </a>
+  );
+}
+
+/** Heading and detail line of the in-flight card. */
+function progressCopy(progress: MintProgress, tagName: string, seedsTried: number): { title: string; detail: string } {
+  const prefix = progress.stepCount > 1 ? `Step ${progress.stepNumber} of ${progress.stepCount}: ` : "";
+  if (progress.step === "create") {
+    return {
+      title: `${prefix}Create #${tagName} on ETS.`,
+      detail: progress.waiting === "wallet" ? "Confirm in your wallet." : "Waiting for the transaction to confirm.",
+    };
+  }
+  if (progress.step === "prepare") {
+    return {
+      title: `${prefix}Mint the coin.`,
+      detail:
+        seedsTried > 0 ? `Preparing the mint. ${formatCount(seedsTried)} coin addresses tried.` : "Preparing the mint.",
+    };
+  }
+  return {
+    title: `${prefix}Mint the coin.`,
+    detail: progress.waiting === "wallet" ? "Confirm in your wallet." : "Waiting for the transaction to confirm.",
+  };
+}
+
 export function MintTagForm({ tagName }: MintTagFormProps) {
   const [state, setState] = useState<MintState>("confirm");
   const [error, setError] = useState<string | null>(null);
-  const [txHash, setTxHash] = useState<`0x${string}` | null>(null);
-  const [targetTagAmount, setTargetTagAmount] = useState(0);
-  const [initialBuyOpen, setInitialBuyOpen] = useState(false);
-  const [inputFocused, setInputFocused] = useState(false);
-  const [inputRaw, setInputRaw] = useState("");
+  const [progress, setProgress] = useState<MintProgress | null>(null);
+  const [seedsTried, setSeedsTried] = useState(0);
+  const [createHash, setCreateHash] = useState<Hex | null>(null);
+  // Set once this form's creation transaction succeeded, until the subgraph indexes the tag.
+  // The ID stays null when it could not be read after the creation.
+  const [created, setCreated] = useState<{ tagId: string | null } | null>(null);
+  const [txHash, setTxHash] = useState<Hex | null>(null);
+  // The last failure was a transaction sent and not confirmed yet, not a failure.
+  const [notConfirmed, setNotConfirmed] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // Ends a seed search in progress when the form unmounts.
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   const { address, isConnected, chainId } = useAccount();
   const { data: balance } = useBalance({ address, query: { enabled: !!address } });
-  const publicClient = usePublicClient();
+  const publicClient = usePublicClient({ chainId: CHAIN_ID });
   const { writeContractAsync, isPending } = useWriteContract();
   const { switchChain, isPending: isSwitchingChain } = useSwitchChain();
 
   const tagLookup = useTagDetail(tagName, { refreshInterval: 0, retryUntilLoaded: true });
   const existingTag = tagLookup.tag;
-  // Until the lookup succeeds the tag may already have a coin; a mint then reverts onchain.
+  // Until the lookup succeeds the tag may already have a coin; a mint then stops in preparation.
   const lookup = pendingTagLookup(tagLookup);
   const alreadyMinted = existingTag ? isTagMinted(existingTag) : false;
-  const existsButUnminted = existingTag && !alreadyMinted;
+  const tagOnEts = Boolean(existingTag) || created !== null;
+  const onchainTagId = existingTag ? existingTag.id : (created?.tagId ?? null);
+  const existsButUnminted = tagOnEts && !alreadyMinted;
 
   const isCorrectChain = !chainId || chainId === CHAIN_ID;
   const { resolvedChannel, isConfigMissing } = useResolvedChannel();
+  const etsToken = getContractAddresses(DEPLOYMENT_ENV)?.token as Hex | undefined;
 
   // Share URLs for the post-mint success state.
   const successShareUrls = useMemo(() => {
@@ -88,27 +137,18 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
     };
   }, [tagName]);
 
-  const estimatedWei = useMemo(() => {
-    if (targetTagAmount <= 0) return 0n;
-    return (BigInt(targetTagAmount) * 1_000_000_000_000_000_000n) / TAG_PER_ETH;
-  }, [targetTagAmount]);
-
-  const estimatedEthLabel = formatEthAmount(estimatedWei);
-  const balanceWei = balance?.value ?? 0n;
-  const hasEnoughEth = targetTagAmount === 0 || balanceWei >= estimatedWei;
+  const balanceWei = balance?.value ?? BigInt(0);
 
   const needsChainSwitch = mounted && isConnected && !isCorrectChain;
   const ctaLabel = needsChainSwitch
     ? isSwitchingChain
       ? "Switching…"
       : `Switch to ${CHAIN.name}`
-    : targetTagAmount > 0
-      ? `Mint #${tagName} + Buy`
-      : mintCtaLabel(`#${tagName}`);
+    : mintCtaLabel(`#${tagName}`);
 
   const disabledReason = !mounted
     ? "Connect wallet to mint"
-    : isConfigMissing
+    : isConfigMissing || !etsToken
       ? "Deployment not configured"
       : !isConnected
         ? "Connect wallet to mint"
@@ -121,9 +161,7 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
               ? "Channel unavailable"
               : alreadyMinted
                 ? `#${tagName} has a coin`
-                : targetTagAmount > 0 && !hasEnoughEth
-                  ? "Insufficient ETH for initial buy"
-                  : null;
+                : null;
 
   // Surface a hint when the wallet reports a chain ID that doesn't match our config —
   // typically a stale "Base Sepolia" entry in MetaMask with an outdated chain ID.
@@ -135,16 +173,14 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
     (lookup.pending && !needsChainSwitch) ||
     isPending ||
     isSwitchingChain ||
-    state === "minting" ||
+    state === "running" ||
     state === "reconciling";
 
-  // "Show the machine" — the exact function call this mint will send
-  const functionCall = existsButUnminted
-    ? `mintTagCoin(${existingTag?.id ?? ""})`
-    : `createAndMintTagCoin("#${tagName}")`;
+  // "Show the machine" — the exact calls this mint will send
+  const plannedCalls = functionCalls(tagName, tagOnEts, onchainTagId);
 
   const reconcile = useCallback(
-    async (hash: `0x${string}`) => {
+    async (hash: Hex) => {
       setState("reconciling");
       const { fetchTagByName } = await import("@/lib/subgraph");
       for (let attempt = 0; attempt < RECONCILE_MAX_ATTEMPTS; attempt++) {
@@ -169,7 +205,7 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
 
   const handleMint = async () => {
     if (lookup.pending) return;
-    if (!isConnected || !resolvedChannel || resolvedChannel === zeroAddress || !publicClient) {
+    if (!isConnected || !address || !resolvedChannel || resolvedChannel === zeroAddress || !publicClient || !etsToken) {
       setError("Wallet not connected or channel unavailable. Please reconnect and try again.");
       setState("error");
       return;
@@ -179,55 +215,64 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
       setState("error");
       return;
     }
-    if (targetTagAmount > 0 && !hasEnoughEth) {
-      setError("Insufficient ETH balance for the estimated initial buy amount.");
-      setState("error");
-      return;
-    }
 
-    setState("minting");
+    const channel = resolvedChannel;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setState("running");
     setError(null);
+    setProgress(null);
+    setCreateHash(null);
+    setTxHash(null);
+    setSeedsTried(0);
+    setNotConfirmed(false);
 
     try {
-      const hash = existsButUnminted
-        ? await writeContractAsync({
-            address: resolvedChannel,
-            abi: ETSChannelABI,
-            functionName: "mintTagCoin",
-            args: [BigInt(existingTag.id)],
-            value: estimatedWei,
-          })
-        : await writeContractAsync({
-            address: resolvedChannel,
-            abi: ETSChannelABI,
-            functionName: "createAndMintTagCoin",
-            args: [`#${tagName}`],
-            value: estimatedWei,
-          });
-
-      setTxHash(hash);
-
-      const receipt = await publicClient.waitForTransactionReceipt({ hash });
-      if (receipt.status === "success") {
-        reconcile(hash);
-      } else {
-        setError(
-          "Transaction reverted. If the initial buy failed, no tokens were delivered and your ETH was not spent.",
-        );
-        setState("error");
-      }
+      const deps = buildMintDeps({
+        chainId: CHAIN_ID,
+        etsToken,
+        channel,
+        minter: address,
+        tagName,
+        readContract: (call) => publicClient.readContract(call as Parameters<typeof publicClient.readContract>[0]),
+        waitForReceipt: async (hash) => {
+          const receipt = await publicClient.waitForTransactionReceipt({ hash });
+          return { status: receipt.status, blockNumber: receipt.blockNumber };
+        },
+        // `account` pins the connected account: a wallet that switched accounts since is
+        // rejected instead of sending from a minter the mint was not prepared for.
+        writeContract: (call) => writeContractAsync(call as Parameters<typeof writeContractAsync>[0]),
+        prepareMint: (parameters) => prepareTagCoinMint(publicClient, parameters),
+        signal: controller.signal,
+        onSeedProgress: setSeedsTried,
+        onProgress: (next) => {
+          setProgress(next);
+          if (next.step === "create" && next.hash) setCreateHash(next.hash);
+          if (next.step === "mint" && next.hash) setTxHash(next.hash);
+        },
+      });
+      const result = await runMint(deps);
+      reconcile(result.mintHash);
     } catch (err) {
-      console.error("[MintTagForm] Transaction failed:", err);
-      const detail = getErrorMessage(err);
-      setError(
-        detail ?? "Transaction failed. If the initial buy failed, no tokens were delivered and your ETH was not spent.",
-      );
+      const message = mintErrorMessage(err, tagName);
+      if (message === null) return; // aborted: the form is gone
+      console.error("[MintTagForm] Mint failed:", err);
+      if (err instanceof MintFlowError) {
+        setCreateHash(err.createHash);
+        if (err.tagCreated) setCreated({ tagId: err.tagId === null ? null : err.tagId.toString() });
+      }
+      setNotConfirmed(isNotConfirmedYet(err));
+      setError(message);
       setState("error");
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
     }
   };
 
-  // Amount picker handlers
-  const inputDisplayValue = inputFocused ? inputRaw : targetTagAmount === 0 ? "" : formatTagCount(targetTagAmount);
+  // Before the first step reports (the tag ID is being read on chain).
+  const running = progress
+    ? progressCopy(progress, tagName, seedsTried)
+    : { title: `Mint #${tagName}.`, detail: "Reading the tag on ETS." };
 
   return (
     <div className="space-y-6">
@@ -265,14 +310,22 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
         </div>
       )}
 
-      {/* In-flight */}
-      {state === "minting" && (
-        <div className="flex items-center gap-4 rounded-xl border border-border/60 bg-card p-5">
-          <Spinner className="h-6 w-6 shrink-0 text-primary" />
-          <div>
-            <p className="text-sm font-medium">Minting #{tagName}…</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Confirm the transaction in your wallet.</p>
+      {/* In-flight: create (new tags), prepare, mint */}
+      {state === "running" && (
+        <div className="space-y-3 rounded-xl border border-border/60 bg-card p-5">
+          <div className="flex items-center gap-4">
+            <Spinner className="h-6 w-6 shrink-0 text-primary" />
+            <div>
+              <p className="text-sm font-medium">{running.title}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{running.detail}</p>
+            </div>
           </div>
+          {(createHash || txHash) && (
+            <div className="flex flex-wrap gap-4">
+              {createHash && <TxLink hash={createHash} label="Creation transaction" />}
+              {txHash && <TxLink hash={txHash} label="Mint transaction" />}
+            </div>
+          )}
         </div>
       )}
 
@@ -285,17 +338,7 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
               <p className="mt-0.5 text-xs text-muted-foreground">Indexing #{tagName}…</p>
             </div>
           </div>
-          {txHash && (
-            <a
-              href={`${EXPLORER_URL}/tx/${txHash}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-mono text-xs text-primary hover:underline"
-            >
-              <ExternalLink className="h-3 w-3" />
-              View transaction
-            </a>
-          )}
+          {txHash && <TxLink hash={txHash} label="View transaction" />}
         </div>
       )}
 
@@ -306,11 +349,6 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
           <p className="font-display text-4xl font-semibold leading-[1.1] sm:text-5xl">
             #{tagName} <em className="font-normal italic text-muted-foreground">is now a TAG coin.</em>
           </p>
-          {targetTagAmount > 0 && (
-            <p className="text-sm text-muted-foreground">
-              Your {formatTagCount(targetTagAmount)} TAG tokens are in your wallet.
-            </p>
-          )}
           <div className="flex flex-wrap items-center gap-4 pt-2">
             <Button asChild variant="outline" size="sm">
               <Link href={`/tag/${tagName}`}>View your tag</Link>
@@ -349,26 +387,36 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
         </div>
       )}
 
-      {/* Error — reason leads, not generic "Transaction failed" */}
+      {/* Error — reason leads, not a generic failure */}
       {state === "error" && (
         <div className="space-y-4 rounded-xl border border-destructive/30 bg-destructive/[0.04] p-5">
           <div className="flex items-start gap-3">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-destructive">Transaction failed</p>
-              <p className="mt-1.5 text-sm text-foreground">{error ?? "Something went wrong. Please try again."}</p>
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-destructive">
+                {notConfirmed ? "Not confirmed yet" : "Mint failed"}
+              </p>
+              <p className="text-sm text-foreground">{error ?? "Something went wrong. Please try again."}</p>
+              {created && !existingTag && (
+                <p className="text-sm text-muted-foreground">#{tagName} is on ETS. Try again mints its coin.</p>
+              )}
             </div>
           </div>
-          <Button
-            onClick={() => {
-              setError(null);
-              setState("confirm");
-            }}
-            variant="outline"
-            size="sm"
-          >
-            Try again
-          </Button>
+          <div className="flex flex-wrap items-center gap-4">
+            <Button
+              onClick={() => {
+                setError(null);
+                setProgress(null);
+                setState("confirm");
+              }}
+              variant="outline"
+              size="sm"
+            >
+              Try again
+            </Button>
+            {createHash && <TxLink hash={createHash} label="Creation transaction" />}
+            {txHash && <TxLink hash={txHash} label="Mint transaction" />}
+          </div>
         </div>
       )}
 
@@ -383,115 +431,13 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
               {existsButUnminted
-                ? "You'll become the permanent minter."
-                : "You'll become the permanent creator and minter."}{" "}
-              Every swap on the pool pays you fees for the life of the pool.
+                ? "You'll be the coin's minter of record."
+                : "You'll be the tag's creator and the coin's minter of record."}
             </p>
-          </div>
-
-          {/* Initial buy — disclosure, collapsed by default */}
-          <div>
-            <button
-              type="button"
-              onClick={() => setInitialBuyOpen((v) => !v)}
-              aria-expanded={initialBuyOpen}
-              className="group flex items-center gap-2 text-sm font-medium text-foreground transition-colors hover:text-primary"
-            >
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:text-primary ${
-                  initialBuyOpen ? "" : "-rotate-90"
-                }`}
-              />
-              {initialBuyOpen ? "Initial buy" : "Add an initial buy"}
-              {!initialBuyOpen && <span className="text-xs font-normal text-muted-foreground">(optional)</span>}
-            </button>
-
-            {initialBuyOpen && (
-              <div className="mt-5 space-y-4">
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Optionally buy some of the tag&apos;s tokens inside the mint transaction — before the market opens.
-                  Powered by Clanker DevBuy.
-                </p>
-
-                {/* Preset amounts */}
-                <div className="flex flex-wrap gap-2">
-                  {PRESET_TAG_AMOUNTS.map((amount) => {
-                    const selected = targetTagAmount === amount && !inputFocused && inputRaw === "";
-                    return (
-                      <Button
-                        key={amount}
-                        type="button"
-                        size="sm"
-                        variant={selected ? "default" : "outline"}
-                        onClick={() => {
-                          setTargetTagAmount(amount);
-                          setInputRaw("");
-                        }}
-                      >
-                        {amount === 0 ? "None" : formatTagCount(amount)}
-                      </Button>
-                    );
-                  })}
-                </div>
-
-                {/* Typeable amount */}
-                <div className="space-y-1.5">
-                  <label htmlFor="initial-buy-amount" className="text-xs text-muted-foreground">
-                    Or enter a custom amount
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="initial-buy-amount"
-                      type="text"
-                      inputMode="numeric"
-                      value={inputDisplayValue}
-                      onChange={(e) => {
-                        const raw = e.target.value.replace(/[^0-9]/g, "");
-                        setInputRaw(raw);
-                        setTargetTagAmount(parseTagInput(raw));
-                      }}
-                      onFocus={() => {
-                        setInputFocused(true);
-                        setInputRaw(targetTagAmount === 0 ? "" : String(targetTagAmount));
-                      }}
-                      onBlur={() => {
-                        setInputFocused(false);
-                        setInputRaw("");
-                      }}
-                      placeholder="0"
-                      className="w-full rounded-md border border-border bg-background px-3 py-2 pr-14 font-mono text-base transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/15"
-                    />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-muted-foreground">
-                      TAG
-                    </span>
-                  </div>
-                </div>
-
-                {/* Spend / Receive — the prominent money pair */}
-                {targetTagAmount > 0 && (
-                  <div className="space-y-2.5 rounded-md bg-muted/50 p-4">
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                        Spend
-                      </span>
-                      <span className={`font-mono text-lg ${hasEnoughEth ? "text-foreground" : "text-destructive"}`}>
-                        {estimatedEthLabel} ETH
-                      </span>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                        Est. receive
-                      </span>
-                      <span className="font-mono text-sm text-muted-foreground">
-                        ~{formatTagCount(targetTagAmount)} TAG
-                      </span>
-                    </div>
-                    <p className="border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
-                      Actual TAG received depends on pool price at block inclusion.
-                    </p>
-                  </div>
-                )}
-              </div>
+            {!tagOnEts && !lookup.pending && (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Two wallet confirmations: one creates #{tagName} on ETS, one mints its coin.
+              </p>
             )}
           </div>
 
@@ -502,9 +448,7 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Wallet balance</span>
-                <span className={hasEnoughEth ? "font-mono text-foreground" : "font-mono text-destructive"}>
-                  {formatEthAmount(balanceWei)} ETH
-                </span>
+                <span className="font-mono text-foreground">{formatEthAmount(balanceWei)} ETH</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Network fee</span>
@@ -536,7 +480,12 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
           <div className="space-y-1.5 border-t border-border/50 pt-4 text-[11px] text-muted-foreground">
             <p className="font-medium uppercase tracking-[0.14em]">About to call</p>
             <p className="break-all font-mono leading-relaxed">
-              <span className="text-foreground/80">{functionCall}</span>
+              {plannedCalls.map((call, i) => (
+                <span key={call}>
+                  {i > 0 && ", then "}
+                  <span className="text-foreground/80">{call}</span>
+                </span>
+              ))}
               {resolvedChannel && resolvedChannel !== zeroAddress && (
                 <>
                   {" "}

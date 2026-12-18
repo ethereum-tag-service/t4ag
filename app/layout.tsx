@@ -29,8 +29,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "t4.ag — Mint a coin for any hashtag",
-  description:
-    "Mint a TAG coin for any hashtag. One coin per hashtag; the minter earns a share of every swap. Powered by ETS.",
+  description: "Mint a TAG coin for any hashtag. One coin per hashtag. Powered by ETS.",
 };
 
 export const viewport: Viewport = {

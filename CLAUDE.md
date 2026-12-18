@@ -20,8 +20,8 @@ This repo was split out of the ETS monorepo (`apps/t4ag`) at ETS commit `286be69
 - `lib/subgraph.ts` — minimal GraphQL client (GET, page-wide `Retry-After` backoff, `SubgraphError` with the approved failure messages) + fragments. `TAG_DETAIL_FIELDS` must name only fields of the deployed subgraph (v0.1.6); an unknown field fails the whole query.
 - `lib/poll.ts` — `startPolling`: interval polling that pauses while the tab is hidden
 - `lib/types.ts` — `TagSummary`, `TagDetail`, `TagStatus`, `isTagMinted` helper
-- `lib/vendor/contracts/` — vendored ETS ABIs (ETSAccessControls, ETSToken, ETSChannel) and Base Sepolia addresses; do not edit, re-vendor
-- `hooks/use-reward-slots.ts` — unused since v2 (ETSToken has no `getRewardSlots`); kept pending an owner decision on deleting it
+- `lib/vendor/contracts/` — vendored from ETS (v2, commit `5b8fb91a`): ABIs, Base Sepolia v2 addresses, and `tagCoinMint.ts` + `tag-coin-mint/` (`prepareTagCoinMint`); do not edit, re-vendor
+- `lib/mint-plan.ts` — the mint as plain logic (`runMint`: read the tag ID on chain, create the tag if needed, prepare, mint) and the failure messages; wallet and chain are injected, unit tested
 - `hooks/use-tag-detail.ts` — tag fetcher with `retryKey` for explicit re-fetch
 - `lib/tag-copy.ts` — data-dependent user copy: state labels, counts, CTA, share text, index-lag check (unit tested)
 - `components/mint-tag-form.tsx` — mint form + wallet flow states
@@ -31,9 +31,9 @@ This repo was split out of the ETS monorepo (`apps/t4ag`) at ETS commit `286be69
 ## Lexicon (Policy 4)
 
 Site-wide convention (owner decision 2026-11-25, reversing the earlier ban on "mint" as a verb):
-- **Mint** — the ONLY user-facing verb. On t4.ag the user does one thing: make a coin for a hashtag. For a new hashtag that is `createAndMintTagCoin` (creates the tag and mints in one tx); for one already in use it is `mintTagCoin`. Buttons read "Mint #tag".
-- **Minter** — the ROLE NOUN (the wallet that minted the coin; earns per-swap).
-- **Register / registrar / launch / launchpad** — retired from t4.ag user copy. A tag comes into existence on ETS the first time anyone uses it, through any channel; that is ETS's vocabulary, not a t4.ag action. The optional Clanker DevBuy is the "initial buy".
+- **Mint** — the ONLY user-facing verb. On t4.ag the user does one thing: make a coin for a hashtag. For a new hashtag that is two wallet transactions: `ETSChannel.getOrCreateTagIds(["#x"])` ("Step 1 of 2: Create #x on ETS."), then `ETSChannel.mintTagCoin(tagId, mint)` ("Step 2 of 2: Mint the coin."). For a tag that exists it is `mintTagCoin` alone. The mint is prepared by `prepareTagCoinMint` (seed search, terms, simulation; a few seconds), so the two cannot be one transaction. Buttons read "Mint #tag".
+- **Minter** — the ROLE NOUN (the wallet that minted the coin; the minter of record. On ETS v2 the coin's creator share of the trade tax goes to the ETS platform; the minter gets none of it).
+- **Register / registrar / launch / launchpad** — retired from t4.ag user copy. A tag comes into existence on ETS the first time anyone uses it, through any channel; that is ETS's vocabulary, not a t4.ag action. The mint step that does this reads "Create #x on ETS". There is no initial buy: the Base Sepolia venue has no launch-buy adapter.
 
 House copy rule (AGENTS.md "state the fact and stop"): no coaching or qualifying copy ("Be the first", "just", "already", "and counting"). Empty states state the fact.
 
