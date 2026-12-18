@@ -33,7 +33,7 @@ This repo was split out of the ETS monorepo (`apps/t4ag`) at ETS commit `286be69
 
 Site-wide convention (owner decision 2026-11-25, reversing the earlier ban on "mint" as a verb):
 - **Mint** — the ONLY user-facing verb. On t4.ag the user does one thing: make a coin for a hashtag. For a new hashtag that is two wallet transactions: `ETSChannel.getOrCreateTagIds(["#x"])` ("Step 1 of 2: Create #x on ETS."), then `ETSChannel.mintTagCoin(tagId, mint)` ("Step 2 of 2: Mint the coin."). For a tag that exists it is `mintTagCoin` alone. The mint is prepared by `prepareTagCoinMint` (seed search, terms, simulation; a few seconds), so the two cannot be one transaction. Buttons read "Mint #tag".
-- **Minter** — the ROLE NOUN (the wallet that minted the coin; the minter of record. On ETS v2 it earns no trade tax).
+- **Minter** — the ROLE NOUN (the wallet that minted the coin; the minter of record. On ETS v2 the coin's creator share of the trade tax goes to the ETS platform; the minter gets none of it).
 - **Register / registrar / launch / launchpad** — retired from t4.ag user copy. A tag comes into existence on ETS the first time anyone uses it, through any channel; that is ETS's vocabulary, not a t4.ag action. The mint step that does this reads "Create #x on ETS". There is no initial buy: the Base Sepolia venue has no launch-buy adapter.
 
 House copy rule (AGENTS.md "state the fact and stop"): no coaching or qualifying copy ("Be the first", "just", "already", "and counting"). Empty states state the fact.

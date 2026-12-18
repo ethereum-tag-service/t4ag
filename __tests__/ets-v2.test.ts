@@ -35,13 +35,19 @@ function sources(dir: string, ext: string[]): string[] {
 }
 
 describe("copy on ETS v2", () => {
-  // On v2 the whole creator share of the trade tax goes to the ETS platform; creator,
-  // minter and channel earn none, and the Base Sepolia venue has no initial buy.
+  // On v2 the coin's creator share of the trade tax goes to the ETS platform; creator,
+  // minter and channel earn none of it. Clanker's own fee is not ETS's, so no surface may
+  // say all of the tax goes to ETS. The Base Sepolia venue has no initial buy.
   const FALSE_CLAIMS =
-    /(minter|creator|channel) earns|share of (every swap|the trading fee|trading fees)|keep earning|pays you|initial buy|DevBuy/i;
+    /(minter|creator|channel) earns|share of (every swap|the trading fee|trading fees)|keep earning|pays you|initial buy|DevBuy|all of (it|the tax)/i;
   const files = [...sources("app", [".tsx"]), ...sources("components", [".tsx"]), "FAQ.md", "README.md"];
 
-  it.each(files)("%s claims no earnings for creator, minter or channel", (file) => {
+  it.each(files)("%s claims no earnings for creator, minter or channel, and not all of the tax for ETS", (file) => {
     expect(readFileSync(join(ROOT, file), "utf8")).not.toMatch(FALSE_CLAIMS);
+  });
+
+  it("the guard catches the overclaim", () => {
+    expect("Each trade pays a tax. All of it goes to the ETS platform.").toMatch(FALSE_CLAIMS);
+    expect("Each trade pays a tax. The coin's creator share goes to the ETS platform.").not.toMatch(FALSE_CLAIMS);
   });
 });

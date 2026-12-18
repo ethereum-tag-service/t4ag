@@ -57,9 +57,9 @@ Neither is live yet.
 
 ## How do trading fees work?
 
-Every trade of a TAG coin pays a tax. All of it goes to the ETS platform. The creator, the minter and the channel get none.
+Every trade of a TAG coin pays a tax. The coin's creator share goes to the ETS platform; the creator, the minter and the channel get none of it.
 
-A minted tag's page shows the tax its coin has paid.
+A minted tag's page shows the trade tax its coin has credited to the ETS platform.
 
 ---
 
