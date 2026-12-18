@@ -153,7 +153,7 @@ const faqs: Faq[] = [
     q: "What is ETS?",
     a: (
       <>
-        <p>ETS is the protocol underneath t4.ag.</p>
+        <p>ETS is Ethereum Tag Service, the protocol underneath t4.ag.</p>
         <p>
           It provides the shared onchain system for tags, tagging records, and attribution. t4.ag is one product built
           on top of that system.

@@ -97,7 +97,7 @@ Sort of — but with a twist. Like DNS or ENS, t4.ag lets you look up a unique s
 
 ## What is ETS?
 
-ETS is the protocol underneath t4.ag.
+ETS is Ethereum Tag Service, the protocol underneath t4.ag.
 
 It provides the shared onchain system for tags, tagging records, and attribution. t4.ag is one product built on top of that system.
 
