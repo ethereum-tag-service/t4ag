@@ -1,0 +1,897 @@
+[
+  {
+    "inputs": [],
+    "name": "AntiSnipeUnavailable",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "EmptyTokenNameOrSymbol",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidConfig",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidLaunchBuyParams",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "expectedValue",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "actualValue",
+        "type": "uint256"
+      }
+    ],
+    "name": "InvalidLaunchBuyPayment",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidNativeLaunchFeePayment",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "InvalidTaxConfiguration",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "predictedToken",
+        "type": "address"
+      }
+    ],
+    "name": "InvalidTokenAddressSuffix",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "LaunchBuyAdapterNotConfigured",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "LaunchCreationDisabled",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint64",
+        "name": "deadline",
+        "type": "uint64"
+      }
+    ],
+    "name": "LaunchExpired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scopedSalt",
+        "type": "bytes32"
+      }
+    ],
+    "name": "LaunchSaltUsed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NativeLaunchFeeTransferFailed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "NotCurrentCreator",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "QuoteNotRegistered",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint64",
+        "name": "expectedConfigVersion",
+        "type": "uint64"
+      },
+      {
+        "internalType": "uint64",
+        "name": "actualConfigVersion",
+        "type": "uint64"
+      }
+    ],
+    "name": "StaleConfig",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "TokenMismatch",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "UnknownLaunchToken",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "TOKEN_ADDRESS_SUFFIX",
+    "outputs": [
+      {
+        "internalType": "uint16",
+        "name": "",
+        "type": "uint16"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "configVersion",
+    "outputs": [
+      {
+        "internalType": "uint64",
+        "name": "",
+        "type": "uint64"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "internalType": "address",
+            "name": "creator",
+            "type": "address"
+          },
+          {
+            "components": [
+              {
+                "internalType": "address",
+                "name": "recipient",
+                "type": "address"
+              },
+              {
+                "internalType": "address",
+                "name": "admin",
+                "type": "address"
+              },
+              {
+                "internalType": "uint16",
+                "name": "relativeWeightBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "bool",
+                "name": "isCreator",
+                "type": "bool"
+              }
+            ],
+            "internalType": "struct IClankerV5Factory.FeeSlotInput[]",
+            "name": "feeSlots",
+            "type": "tuple[]"
+          },
+          {
+            "internalType": "string",
+            "name": "tokenName",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "tokenSymbol",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "tokenContractURI",
+            "type": "string"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "creatorSalt",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "quoteToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint64",
+            "name": "expectedConfigVersion",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "deadline",
+            "type": "uint64"
+          },
+          {
+            "internalType": "bool",
+            "name": "metadataEditable",
+            "type": "bool"
+          },
+          {
+            "internalType": "string[]",
+            "name": "metadataKeys",
+            "type": "string[]"
+          },
+          {
+            "internalType": "string[]",
+            "name": "metadataValues",
+            "type": "string[]"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint32",
+                "name": "buyTaxRate",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "sellTaxRate",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "creatorAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "burnAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "dividendAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "integratorAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint256",
+                "name": "minimumDividendHolding",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IClankerV5Factory.TaxConfiguration",
+            "name": "taxConfiguration",
+            "type": "tuple"
+          },
+          {
+            "internalType": "address",
+            "name": "creatorFeeRecipient",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "integratorFeeRecipient",
+            "type": "address"
+          },
+          {
+            "internalType": "bool",
+            "name": "antiSnipeEnabled",
+            "type": "bool"
+          }
+        ],
+        "internalType": "struct IClankerV5Factory.LaunchParams",
+        "name": "launchParams",
+        "type": "tuple"
+      }
+    ],
+    "name": "createLaunch",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "poolId",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "payable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "internalType": "address",
+            "name": "creator",
+            "type": "address"
+          },
+          {
+            "components": [
+              {
+                "internalType": "address",
+                "name": "recipient",
+                "type": "address"
+              },
+              {
+                "internalType": "address",
+                "name": "admin",
+                "type": "address"
+              },
+              {
+                "internalType": "uint16",
+                "name": "relativeWeightBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "bool",
+                "name": "isCreator",
+                "type": "bool"
+              }
+            ],
+            "internalType": "struct IClankerV5Factory.FeeSlotInput[]",
+            "name": "feeSlots",
+            "type": "tuple[]"
+          },
+          {
+            "internalType": "string",
+            "name": "tokenName",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "tokenSymbol",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "tokenContractURI",
+            "type": "string"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "creatorSalt",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "quoteToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint64",
+            "name": "expectedConfigVersion",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "deadline",
+            "type": "uint64"
+          },
+          {
+            "internalType": "bool",
+            "name": "metadataEditable",
+            "type": "bool"
+          },
+          {
+            "internalType": "string[]",
+            "name": "metadataKeys",
+            "type": "string[]"
+          },
+          {
+            "internalType": "string[]",
+            "name": "metadataValues",
+            "type": "string[]"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint32",
+                "name": "buyTaxRate",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "sellTaxRate",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "creatorAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "burnAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "dividendAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "integratorAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint256",
+                "name": "minimumDividendHolding",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IClankerV5Factory.TaxConfiguration",
+            "name": "taxConfiguration",
+            "type": "tuple"
+          },
+          {
+            "internalType": "address",
+            "name": "creatorFeeRecipient",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "integratorFeeRecipient",
+            "type": "address"
+          },
+          {
+            "internalType": "bool",
+            "name": "antiSnipeEnabled",
+            "type": "bool"
+          }
+        ],
+        "internalType": "struct IClankerV5Factory.LaunchParams",
+        "name": "launchParams",
+        "type": "tuple"
+      },
+      {
+        "components": [
+          {
+            "internalType": "address",
+            "name": "fundingToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "amountIn",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "minAmountOut",
+            "type": "uint256"
+          },
+          {
+            "internalType": "bytes",
+            "name": "routeData",
+            "type": "bytes"
+          }
+        ],
+        "internalType": "struct IClankerV5Factory.LaunchBuyParams",
+        "name": "launchBuyParams",
+        "type": "tuple"
+      }
+    ],
+    "name": "createLaunchAndBuy",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "poolId",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "uint256",
+        "name": "amountOut",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "payable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      }
+    ],
+    "name": "creatorRights",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "address",
+            "name": "originalCreator",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "currentCreator",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "pendingCreator",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "creatorFeeRecipient",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "poolId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bool",
+            "name": "metadataEditable",
+            "type": "bool"
+          }
+        ],
+        "internalType": "struct IClankerV5Factory.CreatorRights",
+        "name": "rights",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "hook",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "scopedSalt",
+        "type": "bytes32"
+      }
+    ],
+    "name": "isLaunchSaltUsed",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      }
+    ],
+    "name": "isLaunchToken",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "launchBuyAdapter",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "adapter",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "launchCreationEnabled",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "launchSupply",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "components": [
+          {
+            "internalType": "address",
+            "name": "creator",
+            "type": "address"
+          },
+          {
+            "components": [
+              {
+                "internalType": "address",
+                "name": "recipient",
+                "type": "address"
+              },
+              {
+                "internalType": "address",
+                "name": "admin",
+                "type": "address"
+              },
+              {
+                "internalType": "uint16",
+                "name": "relativeWeightBps",
+                "type": "uint16"
+              },
+              {
+                "internalType": "bool",
+                "name": "isCreator",
+                "type": "bool"
+              }
+            ],
+            "internalType": "struct IClankerV5Factory.FeeSlotInput[]",
+            "name": "feeSlots",
+            "type": "tuple[]"
+          },
+          {
+            "internalType": "string",
+            "name": "tokenName",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "tokenSymbol",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "tokenContractURI",
+            "type": "string"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "creatorSalt",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "quoteToken",
+            "type": "address"
+          },
+          {
+            "internalType": "uint64",
+            "name": "expectedConfigVersion",
+            "type": "uint64"
+          },
+          {
+            "internalType": "uint64",
+            "name": "deadline",
+            "type": "uint64"
+          },
+          {
+            "internalType": "bool",
+            "name": "metadataEditable",
+            "type": "bool"
+          },
+          {
+            "internalType": "string[]",
+            "name": "metadataKeys",
+            "type": "string[]"
+          },
+          {
+            "internalType": "string[]",
+            "name": "metadataValues",
+            "type": "string[]"
+          },
+          {
+            "components": [
+              {
+                "internalType": "uint32",
+                "name": "buyTaxRate",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "sellTaxRate",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "creatorAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "burnAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "dividendAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint32",
+                "name": "integratorAllocationShare",
+                "type": "uint32"
+              },
+              {
+                "internalType": "uint256",
+                "name": "minimumDividendHolding",
+                "type": "uint256"
+              }
+            ],
+            "internalType": "struct IClankerV5Factory.TaxConfiguration",
+            "name": "taxConfiguration",
+            "type": "tuple"
+          },
+          {
+            "internalType": "address",
+            "name": "creatorFeeRecipient",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "integratorFeeRecipient",
+            "type": "address"
+          },
+          {
+            "internalType": "bool",
+            "name": "antiSnipeEnabled",
+            "type": "bool"
+          }
+        ],
+        "internalType": "struct IClankerV5Factory.LaunchParams",
+        "name": "launchParams",
+        "type": "tuple"
+      }
+    ],
+    "name": "launchTokenInitCodeHash",
+    "outputs": [
+      {
+        "internalType": "bytes32",
+        "name": "initCodeHash",
+        "type": "bytes32"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "nativeLaunchFee",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "quoteToken",
+        "type": "address"
+      }
+    ],
+    "name": "quoteRevision",
+    "outputs": [
+      {
+        "internalType": "uint64",
+        "name": "",
+        "type": "uint64"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
+        "name": "newCreatorFeeRecipient",
+        "type": "address"
+      }
+    ],
+    "name": "setCreatorFeeRecipient",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "tickSpacing",
+    "outputs": [
+      {
+        "internalType": "int24",
+        "name": "",
+        "type": "int24"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "tokenDeployer",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  }
+]

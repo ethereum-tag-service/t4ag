@@ -18,9 +18,7 @@ function TagCoinMinterApp() {
             <h1 className="font-display text-4xl font-semibold leading-[1.05] text-balance sm:text-5xl md:text-6xl">
               Mint a coin for any <em className="italic font-normal">hashtag</em>.
             </h1>
-            <p className="text-base text-muted-foreground text-balance sm:text-lg">
-              One TAG coin per hashtag. The minter earns a share of every swap.
-            </p>
+            <p className="text-base text-muted-foreground text-balance sm:text-lg">One TAG coin per hashtag.</p>
           </div>
 
           <SearchTypeahead />

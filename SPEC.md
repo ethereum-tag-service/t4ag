@@ -20,7 +20,7 @@ Next.js (App Router) frontend for minting TAG coins for hashtags on Base Sepolia
 | `GET /` | Homepage — hero, search typeahead, "In use, no coin yet" and "Recently minted" lists |
 | `GET /what` | FAQ |
 | `GET /tag/[name]` | Tag detail (three states: New / In use / Minted) |
-| `GET /tag/[name]/mint` | Mint form (`minter` wallet → Clanker deploy via ETSToken) |
+| `GET /tag/[name]/mint` | Mint form (`minter` wallet → t4.ag channel → ETSToken → ClankerV5Launcher) |
 
 No server actions. No API routes. All onchain reads via wagmi + viem; all indexed reads via the public data endpoint over HTTP.
 
@@ -28,10 +28,11 @@ No server actions. No API routes. All onchain reads via wagmi + viem; all indexe
 
 | Contract | Use | Source |
 |----------|-----|--------|
-| `ETSToken` | Mint flow (`mintTagCoin` / `createAndMintTagCoin` via the channel), live reward-slot reads | `lib/vendor/contracts/` |
+| `ETSToken` | `getTagIdByString("#x")` (0: no tag); read by `prepareTagCoinMint` (launcher, nonce, tag, platform, pause) | `lib/vendor/contracts/` |
 | `ETSAccessControls` | Channel address lookup | `lib/vendor/contracts/` |
-| `ETSChannel` | Mint calls (`mintTagCoin` / `createAndMintTagCoin`) | `lib/vendor/contracts/` |
-| Clanker LP Locker | Trade link (external redirect to clanker.world) | N/A — URL only |
+| `ETSChannel` | `getOrCreateTagIds(["#x"])` (new tags, no value), then `mintTagCoin(tagId, mint)` with `mint` and `value` from `prepareTagCoinMint` (`lib/vendor/contracts/tagCoinMint.ts`, ttl 600 s, no buy) | `lib/vendor/contracts/` |
+| `ClankerV5Launcher`, Clanker v5 factory | Read by `prepareTagCoinMint` (venue terms, coin address preview) | `lib/vendor/contracts/` |
+| Clanker | Trade link (external redirect to clanker.world) | N/A — URL only |
 
 ## Subgraph Queries
 
@@ -39,7 +40,7 @@ Queries go from the browser to `NEXT_PUBLIC_SUBGRAPH_URL`, by default the public
 
 - Home lists and tag detail poll every 60 s, only while the tab is visible (`lib/poll.ts`). On becoming visible a stale view reloads at once.
 - Search sends one request per input pause (400 ms debounce): exact and prefix match in one document.
-- After a mint, the mint form checks every 10 s, 6 times; attempts during a backoff send nothing.
+- After a mint, the mint form checks every 10 s, 6 times; attempts during a backoff send nothing. The tag ID the mint uses is read on chain (`ETSToken.getTagIdByString`), not from the subgraph.
 - On a 429 or 503 the client sends nothing until `Retry-After` has passed (30 s if absent; at most 300 s for a 503 other than `budget_limited`); every query made meanwhile fails at once (`lib/subgraph.ts`).
 - The mint form keeps its Mint button disabled until the tag lookup succeeds, showing the lookup's failure message (connecting a wallet and switching chain work as before), and retries the lookup once the backoff has passed, or, when the failure started none, after 10 s doubling to at most 300 s; never while the tab is hidden.
 - The search badge shows the two limit messages below; any other failure shows `Search unavailable`.
@@ -78,6 +79,7 @@ Any ETS subgraph schema change affecting these fields requires coordinated updat
 - **Copy**: "Mint" is the only user-facing verb; "register"/"launch" are not used (see CLAUDE.md Lexicon)
 - **Testnet notice** (owner, 2026-12-02): on a testnet deployment (`IS_TESTNET` in `lib/config.ts`, the chain's own `testnet` flag; Base Sepolia sets it) every page shows "Testnet. Data may be reset at any time and has no financial value." verbatim, as a band above the nav in `SiteNav` (`components/testnet-notice.tsx`), `Testnet.` in bold. A mainnet chain shows nothing
 - **Index-lag notice**: shown on tag detail only when the subgraph's `_meta.block.timestamp` trails wall-clock by more than 60 s
+- **Mint flow**: a tag with no onchain ID takes two wallet confirmations, shown as "Step 1 of 2: Create #x on ETS." and "Step 2 of 2: Mint the coin."; a tag that exists takes one. While the mint is prepared the card reads "Preparing the mint." with the count of coin addresses tried. A failure shows "Mint failed" and the cause (`lib/mint-plan.ts`); after a creation it adds "#x is on ETS. Try again mints its coin." No initial buy
 - **Fees block** (minted tags): "Each trade pays a tax. The coin's creator share goes to the ETS platform." and the coin's `coinTaxAccruedEth` (creator tax only) ("{n} ETH credited to the ETS platform.", or "No trade tax paid."). No rate is shown: none is read onchain
 
 ## Changed By

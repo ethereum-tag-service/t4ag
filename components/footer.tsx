@@ -9,7 +9,7 @@ export function Footer() {
           <div className="max-w-md space-y-3 md:col-span-2">
             <div className="font-display text-xl font-semibold">t4.ag</div>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              TAG coins for hashtags, built on ETS. One coin per hashtag. The minter earns a share of trading fees.
+              TAG coins for hashtags, built on ETS. One coin per hashtag.
             </p>
           </div>
 
