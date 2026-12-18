@@ -14,7 +14,7 @@ corepack pnpm test
 corepack pnpm build
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same steps on pull requests and `main`. `corepack pnpm typecheck` is not in the gate: 5 known errors (BigInt literals with target ES6).
+CI (`.github/workflows/ci.yml`) runs the same steps on pull requests and `main`. `corepack pnpm build` type-checks the app (tsconfig targets ES2020); a type error fails it.
 
 ## Rules
 

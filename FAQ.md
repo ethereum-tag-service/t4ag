@@ -32,17 +32,15 @@ Today, TAG coins are deployed on **Base Sepolia** via Clanker, which opens an in
 
 ## Why would I mint one?
 
-Every swap on your coin's pool pays you a share of the trading fee, for the life of the pool. You are also the coin's minter of record, permanently and onchain.
+You are the coin's minter of record, permanently and onchain.
 
 ---
 
 ## What do I get when I mint?
 
-Four things:
+Two things:
 
 - **Instant liquidity.** The TAG coin is deployed via [Clanker](https://clanker.world) into a live Uniswap V4 pool the moment your mint confirms — tradable on Base Sepolia immediately.
-- **Trading fees.** A share of every swap on the coin's Clanker pool, for as long as it trades.
-- **Initial buy.** Optional. Purchase any amount of the tag's token supply inside the mint transaction itself.
 - **Onchain attribution.** A permanent, indexable record that you are the minter of this hashtag.
 
 ---
@@ -59,9 +57,9 @@ Neither is live yet.
 
 ## How do trading fees work?
 
-Every swap on a TAG coin's Clanker pool pays a fee. Clanker's hook routes a share of those fees to the creator and minter as rewards.
+Every trade of a TAG coin pays a tax. The coin's creator share goes to the ETS platform; the creator, the minter and the channel get none of it.
 
-Fee rates and the creator/minter split are set per pool at mint and fixed for the life of the pool. A minted tag's page shows the split for every 1 ETH swapped.
+A minted tag's page shows the trade tax its coin has credited to the ETS platform.
 
 ---
 
@@ -69,7 +67,7 @@ Fee rates and the creator/minter split are set per pool at mint and fixed for th
 
 Every hashtag in ETS gets a unique onchain ID on first use. Every later use — trading, tagging, anything in the ecosystem — resolves to that same ID. The wallet address that uses it first is the **creator**.
 
-Anyone can mint a TAG coin for a tag through a channel such as t4.ag. The wallet address that mints the coin is the **minter** — which may or may not be the same as the creator. On t4.ag, minting a tag nobody has used yet creates the tag and its coin in one transaction.
+Anyone can mint a TAG coin for a tag through a channel such as t4.ag. The wallet address that mints the coin is the **minter** — which may or may not be the same as the creator. On t4.ag, minting a tag nobody has used yet takes two transactions: one creates the tag, one mints its coin.
 
 Minting creates a permanent onchain link between the tag ID and the coin's token address.
 
@@ -79,7 +77,7 @@ Minting creates a permanent onchain link between the tag ID and the coin's token
 
 Yes. Every TAG coin is minted on Base Sepolia with an open Uniswap V4 market via Clanker. From the moment the mint confirms, the coin is tradable by anyone.
 
-Selling your tokens doesn't change your minter status. You keep earning your share of trading fees.
+Selling your tokens doesn't change your minter status.
 
 ---
 

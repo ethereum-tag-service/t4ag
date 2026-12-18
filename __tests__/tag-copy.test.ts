@@ -35,14 +35,10 @@ function makeTag(overrides: Partial<TagDetail> = {}): TagDetail {
     minter: null,
     mintChannel: null,
     mintTxHash: null,
-    poolId: null,
+    coinVenueRef: null,
     tagAppliedInTaggingRecord: "1",
     tagRemovedFromTaggingRecord: "0",
-    creatorEarningsEth: "0",
-    minterEarningsEth: "0",
-    channelEarningsEth: "0",
-    protocolEarningsEth: "0",
-    totalFeesEth: "0",
+    coinTaxAccruedEth: "0",
     ...overrides,
   };
 }
@@ -115,9 +111,16 @@ describe("state copy", () => {
 describe("share text", () => {
   const now = 1795646500 * 1000;
 
-  it("leads with fees when the coin has paid any", () => {
-    const tag = makeTag({ status: "TOKENIZED", totalFeesEth: "0.0123456", mintedAt: "1795622056" });
-    expect(shareTextForMinted(tag, now)).toBe("#erc20 is a TAG coin on Base. 0.0123 ETH in trading fees paid.");
+  it("leads with trade tax when the coin has paid any", () => {
+    const tag = makeTag({ status: "TOKENIZED", coinTaxAccruedEth: "0.0123456", mintedAt: "1795622056" });
+    expect(shareTextForMinted(tag, now)).toBe(
+      "#erc20 is a TAG coin on Base. 0.0123 ETH in trade tax credited to the ETS platform.",
+    );
+  });
+
+  it("does not lead with trade tax below 0.001 ETH", () => {
+    const tag = makeTag({ status: "TOKENIZED", coinTaxAccruedEth: "0.0009", mintedAt: "1" });
+    expect(shareTextForMinted(tag, now)).toBe("#erc20 is a TAG coin on Base.");
   });
 
   it("falls back to usage, then recency, then baseline", () => {

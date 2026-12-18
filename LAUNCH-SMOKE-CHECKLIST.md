@@ -28,8 +28,8 @@ Manual verification steps for chain-coupled behavior that cannot run in CI.
 - [ ] Connect wallet (MetaMask or Coinbase) — address shown in nav
 - [ ] Disconnect — button reverts to "Connect Wallet"
 - [ ] Wrong chain — mint button shows "Switch to Base Sepolia"
-- [ ] Mint a New tag (0 TAG initial buy) — tx submits, success state
-- [ ] Mint with initial buy (increase TAG amount) — estimated ETH updates, tx submits
+- [ ] Mint a New tag — "Step 1 of 2: Create #x on ETS." asks for a wallet confirmation, then "Step 2 of 2: Mint the coin." prepares and asks for a second; success state
+- [ ] Mint an In use or Created tag — one wallet confirmation; success state
 - [ ] Tx success — shows "Minted" with Basescan tx link
 - [ ] Tx failure (reject in wallet) — shows error, "Try again" works
 - [ ] After mint, tag detail page shows minted status (may take 30-60s for indexer)

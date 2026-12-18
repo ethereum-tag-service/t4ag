@@ -5,6 +5,11 @@
     "type": "constructor"
   },
   {
+    "inputs": [],
+    "name": "AddressCannotBeZero",
+    "type": "error"
+  },
+  {
     "inputs": [
       {
         "internalType": "address",
@@ -46,6 +51,17 @@
       }
     ],
     "name": "ChannelNameTooShort",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "channel",
+        "type": "address"
+      }
+    ],
+    "name": "ChannelNotRegistered",
     "type": "error"
   },
   {
@@ -164,13 +180,19 @@
     "anonymous": false,
     "inputs": [
       {
-        "indexed": false,
+        "indexed": true,
         "internalType": "address",
         "name": "channel",
         "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "locked",
+        "type": "bool"
       }
     ],
-    "name": "ChannelLockToggled",
+    "name": "ChannelLockSet",
     "type": "event"
   },
   {
@@ -390,19 +412,6 @@
         "internalType": "string",
         "name": "",
         "type": "string"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "SMART_CONTRACT_ROLE",
-    "outputs": [
-      {
-        "internalType": "bytes32",
-        "name": "",
-        "type": "bytes32"
       }
     ],
     "stateMutability": "view",
@@ -862,30 +871,11 @@
     "inputs": [
       {
         "internalType": "address",
-        "name": "_addr",
+        "name": "_channel",
         "type": "address"
       }
     ],
-    "name": "isSmartContract",
-    "outputs": [
-      {
-        "internalType": "bool",
-        "name": "",
-        "type": "bool"
-      }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [
-      {
-        "internalType": "address",
-        "name": "_channelOwner",
-        "type": "address"
-      }
-    ],
-    "name": "pauseChannelByOwnerAddress",
+    "name": "lockChannel",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -1025,7 +1015,7 @@
         "type": "address"
       }
     ],
-    "name": "toggleChannelLock",
+    "name": "unlockChannel",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"

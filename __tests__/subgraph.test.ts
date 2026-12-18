@@ -90,6 +90,64 @@ describe("searchTags", () => {
   });
 });
 
+describe("tag detail fields (subgraph v0.1.6)", () => {
+  // Fields subgraph v0.1.6 does not have. Asking for any of them fails the whole document.
+  const REMOVED = [
+    "poolId",
+    "creatorEarningsEth",
+    "minterEarningsEth",
+    "channelEarningsEth",
+    "protocolEarningsEth",
+    "totalFeesEth",
+  ];
+
+  async function sentQuery(run: (client: Awaited<ReturnType<typeof loadClient>>) => Promise<unknown>, body: unknown) {
+    const client = await loadClient();
+    const fetchMock = stubFetch(jsonResponse(200, { data: body }));
+    await run(client);
+    return new URL(fetchMock.mock.calls[0][0]).searchParams.get("query") ?? "";
+  }
+
+  it("no detail query asks for a field v0.1.6 removed", async () => {
+    const queries = [
+      await sentQuery((c) => c.fetchTagWithIndexMeta("erc20"), { tags: [], _meta: null }),
+      await sentQuery((c) => c.fetchTagWithIndexMeta("4"), { tag: null, _meta: null }),
+      await sentQuery((c) => c.fetchTagByName("erc20"), { tags: [] }),
+      await sentQuery((c) => c.fetchTagById("4"), { tag: null }),
+      await sentQuery((c) => c.searchTags("erc"), { exact: [], prefix: [] }),
+    ];
+    for (const query of queries) {
+      expect(query).toMatch(/\bcoinVenueRef\b/);
+      expect(query).toMatch(/\bcoinTaxAccruedEth\b/);
+      for (const field of REMOVED) expect(query).not.toMatch(new RegExp(`\\b${field}\\b`));
+    }
+  });
+
+  it("maps coinVenueRef and coinTaxAccruedEth, with defaults when absent", async () => {
+    const { fetchTagByName } = await loadClient();
+    stubFetch(
+      jsonResponse(200, {
+        data: {
+          tags: [
+            {
+              ...tagRow,
+              status: "TOKENIZED",
+              coinAddress: "0x57e60d6221d1b9c185021dd53e5027c1abd6cccc",
+              coinVenueRef: "0xabc1",
+              coinTaxAccruedEth: "0.25",
+            },
+          ],
+        },
+      }),
+    );
+    expect(await fetchTagByName("erc20")).toMatchObject({ coinVenueRef: "0xabc1", coinTaxAccruedEth: "0.25" });
+
+    const fresh = await loadClient();
+    stubFetch(jsonResponse(200, { data: { tags: [tagRow] } }));
+    expect(await fresh.fetchTagByName("erc20")).toMatchObject({ coinVenueRef: null, coinTaxAccruedEth: "0" });
+  });
+});
+
 describe("errors and backoff", () => {
   it("429: rate_limited with the approved text, and no request until Retry-After has passed", async () => {
     const { fetchRecentMints, SubgraphError } = await loadClient();

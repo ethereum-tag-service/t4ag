@@ -34,13 +34,11 @@ export interface TagDetail extends TagSummary {
   minter: string | null;
   mintChannel: { id: string; name: string } | null;
   mintTxHash: string | null;
-  poolId: string | null;
+  /** The venue's reference for the coin: at Clanker v5, the ID of its Uniswap v4 pool. Null while REGISTERED. */
+  coinVenueRef: string | null;
   tagRemovedFromTaggingRecord: string;
-  creatorEarningsEth: string;
-  minterEarningsEth: string;
-  channelEarningsEth: string;
-  protocolEarningsEth: string;
-  totalFeesEth: string;
+  /** Trade tax of the coin credited to the ETS platform, in ETH (BigDecimal as string). */
+  coinTaxAccruedEth: string;
 }
 
 /** Whether a tag is minted (has a coin) or still available to mint. */
