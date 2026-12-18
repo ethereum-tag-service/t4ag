@@ -78,7 +78,7 @@ Any ETS subgraph schema change affecting these fields requires coordinated updat
 - **Copy**: "Mint" is the only user-facing verb; "register"/"launch" are not used (see CLAUDE.md Lexicon)
 - **Testnet notice** (owner, 2026-12-02): on a testnet deployment (`IS_TESTNET` in `lib/config.ts`, the chain's own `testnet` flag; Base Sepolia sets it) every page shows "Testnet. Data may be reset at any time and has no financial value." verbatim, as a band above the nav in `SiteNav` (`components/testnet-notice.tsx`), `Testnet.` in bold. A mainnet chain shows nothing
 - **Index-lag notice**: shown on tag detail only when the subgraph's `_meta.block.timestamp` trails wall-clock by more than 60 s
-- **Fees block** (minted tags): "Each trade pays a tax. All of it goes to the ETS platform." and the coin's `coinTaxAccruedEth` ("{n} ETH credited to the ETS platform.", or "No trade tax paid."). No rate is shown: none is read onchain
+- **Fees block** (minted tags): "Each trade pays a tax. The coin's creator share goes to the ETS platform." and the coin's `coinTaxAccruedEth` (creator tax only) ("{n} ETH credited to the ETS platform.", or "No trade tax paid."). No rate is shown: none is read onchain
 
 ## Changed By
 

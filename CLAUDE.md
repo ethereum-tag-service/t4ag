@@ -54,7 +54,7 @@ The home "In use, no coin yet" list filters `status: REGISTERED`. It sorts by th
 
 ## Fees
 
-On ETS v2 a coin's whole creator share of the trade tax goes to the ETS platform; creator, minter and channel get none. The Fees block on tag detail states that and shows the subgraph's `coinTaxAccruedEth` (trade tax credited to the platform). It states no rate: none is read onchain.
+On ETS v2 a coin's creator share of the trade tax goes to the ETS platform in full (ClankerV5Launcher `creatorAllocationShare` is `FULL_SHARE`); creator, minter and channel get none of it. Clanker's own fee is not ETS's, so never write that all of the tax goes to ETS. The Fees block on tag detail reads "Each trade pays a tax. The coin's creator share goes to the ETS platform." and shows the subgraph's `coinTaxAccruedEth` (creator tax credited to the platform). It states no rate: none is read onchain.
 
 ## Gotchas
 

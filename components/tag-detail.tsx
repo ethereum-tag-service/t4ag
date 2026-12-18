@@ -339,15 +339,17 @@ export function TagDetail({ tagName }: { tagName: string }) {
         </div>
       )}
 
-      {/* Fees — the coin's trade tax goes to the ETS platform in full (ClankerV5Launcher:
-       * the coin's creator and creator fee recipient are the platform address). Actuals
-       * from the subgraph's coinTaxAccruedEth. No rate is stated: it is not read onchain.
+      {/* Fees — the coin's creator share of the trade tax goes to the ETS platform
+       * (ClankerV5Launcher: creatorAllocationShare is FULL_SHARE, and the coin's creator and
+       * creator fee recipient are the platform address). Clanker's own fee is not ETS's.
+       * Actuals from the subgraph's coinTaxAccruedEth (creator tax only). No rate is stated:
+       * none is read onchain.
        */}
       {minted && (
         <div className="space-y-4">
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Fees</p>
           <div className="space-y-3 text-base leading-relaxed text-muted-foreground">
-            <p>Each trade pays a tax. All of it goes to the ETS platform.</p>
+            <p>Each trade pays a tax. The coin&apos;s creator share goes to the ETS platform.</p>
             {tradeTax ? (
               <p>
                 <span className="font-mono font-semibold text-foreground">{tradeTax} ETH</span> credited to the ETS

@@ -65,7 +65,7 @@ export function shareTextForMinted(tag: TagDetail, nowMs: number = Date.now()): 
   const mintedToday = mintedTs > 0 && nowMs / 1000 - mintedTs < 86_400;
 
   if (Number.isFinite(tradeTax) && tradeTax >= 0.001) {
-    return `${tag.displayVersion} is a TAG coin on Base. ${Number.parseFloat(tradeTax.toFixed(4))} ETH in trade tax paid.`;
+    return `${tag.displayVersion} is a TAG coin on Base. ${Number.parseFloat(tradeTax.toFixed(4))} ETH in trade tax credited to the ETS platform.`;
   }
   if (usage >= 10) {
     return `${tag.displayVersion} is a TAG coin on Base, used in ${taggingRecordCount(usage)}.`;

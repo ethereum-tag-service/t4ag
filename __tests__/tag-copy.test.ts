@@ -113,7 +113,9 @@ describe("share text", () => {
 
   it("leads with trade tax when the coin has paid any", () => {
     const tag = makeTag({ status: "TOKENIZED", coinTaxAccruedEth: "0.0123456", mintedAt: "1795622056" });
-    expect(shareTextForMinted(tag, now)).toBe("#erc20 is a TAG coin on Base. 0.0123 ETH in trade tax paid.");
+    expect(shareTextForMinted(tag, now)).toBe(
+      "#erc20 is a TAG coin on Base. 0.0123 ETH in trade tax credited to the ETS platform.",
+    );
   });
 
   it("does not lead with trade tax below 0.001 ETH", () => {
