@@ -325,8 +325,16 @@ export function TagDetail({ tagName }: { tagName: string }) {
         <div className="space-y-4">
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Usage</p>
           <p className="text-base leading-relaxed text-muted-foreground">
-            Used in <span className="font-semibold text-foreground">{tag.tagAppliedInTaggingRecord}</span> tagging
-            record{tag.tagAppliedInTaggingRecord === "1" ? "" : "s"}
+            Used in <span className="font-semibold text-foreground">{tag.tagAppliedInTaggingRecord}</span>{" "}
+            <a
+              href={`${ETSCAN_URL}/tags/${tag.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-0.5 text-primary hover:underline"
+            >
+              tagging record{tag.tagAppliedInTaggingRecord === "1" ? "" : "s"}
+              <ExternalLink className="h-3 w-3" />
+            </a>
             {tag.tagRemovedFromTaggingRecord !== "0" && (
               <>
                 {" "}

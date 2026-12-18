@@ -74,10 +74,11 @@ const faqs: Faq[] = [
       <>
         <p>TAG coins are designed to be productive.</p>
         <p>
-          Two utilities are on the roadmap. First, stake your TAG coins to earn a share of tagging fees. Second, provide
-          liquidity for the coin and stake that LP position for additional rewards.
+          Several utilities are being evaluated. Each would be funded by the tagging fees ETS collects for a tag when it
+          is used in a tagging record. They include buying and burning the tag&apos;s coin, adding liquidity to its
+          pool, and paying yield to its holders.
         </p>
-        <p>Neither is live yet.</p>
+        <p>None is live yet.</p>
       </>
     ),
   },
@@ -152,7 +153,7 @@ const faqs: Faq[] = [
     q: "What is ETS?",
     a: (
       <>
-        <p>ETS is the protocol underneath t4.ag.</p>
+        <p>ETS is Ethereum Tag Service, the protocol underneath t4.ag.</p>
         <p>
           It provides the shared onchain system for tags, tagging records, and attribution. t4.ag is one product built
           on top of that system.
