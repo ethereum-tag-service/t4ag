@@ -56,16 +56,16 @@ export function mintCtaLabel(displayVersion: string): string {
 
 /**
  * Share text for a minted tag. Picks the strongest fact available —
- * fees > usage > recency > baseline — and states it.
+ * trade tax > usage > recency > baseline — and states it.
  */
 export function shareTextForMinted(tag: TagDetail, nowMs: number = Date.now()): string {
-  const totalFees = Number.parseFloat(tag.totalFeesEth || "0");
+  const tradeTax = Number.parseFloat(tag.coinTaxAccruedEth || "0");
   const usage = Number.parseInt(tag.tagAppliedInTaggingRecord || "0", 10);
   const mintedTs = Number.parseInt(tag.mintedAt || "0", 10);
   const mintedToday = mintedTs > 0 && nowMs / 1000 - mintedTs < 86_400;
 
-  if (Number.isFinite(totalFees) && totalFees >= 0.001) {
-    return `${tag.displayVersion} is a TAG coin on Base. ${Number.parseFloat(totalFees.toFixed(4))} ETH in trading fees paid.`;
+  if (Number.isFinite(tradeTax) && tradeTax >= 0.001) {
+    return `${tag.displayVersion} is a TAG coin on Base. ${Number.parseFloat(tradeTax.toFixed(4))} ETH in trade tax credited to the ETS platform.`;
   }
   if (usage >= 10) {
     return `${tag.displayVersion} is a TAG coin on Base, used in ${taggingRecordCount(usage)}.`;

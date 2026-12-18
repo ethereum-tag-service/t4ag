@@ -17,11 +17,11 @@ This repo was split out of the ETS monorepo (`apps/t4ag`) at ETS commit `286be69
 - `app/tag/[name]/mint/page.tsx` — mint flow
 - `app/what/page.tsx` — FAQ
 - `lib/config.ts` — runtime config (chain, subgraph URL, channel name)
-- `lib/subgraph.ts` — minimal GraphQL client (GET, page-wide `Retry-After` backoff, `SubgraphError` with the approved failure messages) + fragments. `RawTag` intentionally has optional detail fields for skew-tolerance (see inline comment).
+- `lib/subgraph.ts` — minimal GraphQL client (GET, page-wide `Retry-After` backoff, `SubgraphError` with the approved failure messages) + fragments. `TAG_DETAIL_FIELDS` must name only fields of the deployed subgraph (v0.1.6); an unknown field fails the whole query.
 - `lib/poll.ts` — `startPolling`: interval polling that pauses while the tab is hidden
 - `lib/types.ts` — `TagSummary`, `TagDetail`, `TagStatus`, `isTagMinted` helper
 - `lib/vendor/contracts/` — vendored ETS ABIs (ETSAccessControls, ETSToken, ETSChannel) and Base Sepolia addresses; do not edit, re-vendor
-- `hooks/use-reward-slots.ts` — reads live BPS from `ETSToken.getRewardSlots()`; exports `computeFeeExample` for the per-1-ETH fee-math UI
+- `hooks/use-reward-slots.ts` — unused since v2 (ETSToken has no `getRewardSlots`); kept pending an owner decision on deleting it
 - `hooks/use-tag-detail.ts` — tag fetcher with `retryKey` for explicit re-fetch
 - `lib/tag-copy.ts` — data-dependent user copy: state labels, counts, CTA, share text, index-lag check (unit tested)
 - `components/mint-tag-form.tsx` — mint form + wallet flow states
@@ -52,17 +52,16 @@ The "Syncing from chain" notice on tag detail is driven by real index lag (subgr
 
 The home "In use, no coin yet" list filters `status: REGISTERED`. It sorts by the newest tagging record containing the tag. `TaggingRecord.timestamp` is creation-only, so a tag appended to an old record sorts by that old time.
 
-## Fee Math
+## Fees
 
-`computeFeeExample(rewardSplit)` renders the per-1-ETH distribution in the Fees block on tag detail. It uses a fixed 1% pool fee (`EXAMPLE_FEE_RATE = 0.01`) and applies the live BPS weights from `getRewardSlots()`. The actuals shown below the example come from the subgraph's `creatorEarningsEth / minterEarningsEth / channelEarningsEth / protocolEarningsEth` fields.
+On ETS v2 a coin's creator share of the trade tax goes to the ETS platform in full (ClankerV5Launcher `creatorAllocationShare` is `FULL_SHARE`); creator, minter and channel get none of it. Clanker's own fee is not ETS's, so never write that all of the tax goes to ETS. The Fees block on tag detail reads "Each trade pays a tax. The coin's creator share goes to the ETS platform." and shows the subgraph's `coinTaxAccruedEth` (creator tax credited to the platform). It states no rate: none is read onchain.
 
 ## Gotchas
 
 - **`.env.local` overrides** the `SUBGRAPH_URL` default in `lib/config.ts` (the public data endpoint, `https://sepolia.data.ets.xyz/graphql`). Check both when debugging a version mismatch. The subgraph version behind the default is the data endpoint's `SUBGRAPH_URL`, not a t4.ag setting.
 - **Data endpoint rate limits** apply per visitor (10 queries per 60 s, 50 per 600 s) and a global budget is shared. Every new query or poll spends them: keep polling through `lib/poll.ts` (60 s, visible tabs only) and queries through `query()` in `lib/subgraph.ts` (GET, `Retry-After` backoff). See SPEC.md "Subgraph Queries".
-- **Subgraph GraphQL schema skew**: `RawTag` fields are optional for exactly this reason — during a deploy window the subgraph may be one version behind the app's fragment. Fallbacks in `toTagDetail` default to `"0"` so the UI renders.
+- **Subgraph GraphQL schema skew**: there is no tolerance. A field the deployed subgraph lacks fails the whole document (v0.1.6 removed the per-role earnings fields and `poolId`, which took tag detail, search and the mint lookup down). Check fragment changes against the deployed version before shipping.
 - **Wallet hydration**: `mounted` gate in `mint-tag-form.tsx` keeps SSR/client in sync. Don't read wallet state in `useMemo` without it or you'll hit hydration mismatches.
-- **Clanker auto-claim**: trading fees are claimed on the *next* swap's `_beforeSwap` hook, not the current one. `/tag/[name]` earnings will lag by one swap.
 - **ETSChannel vs t4.ag vs t4ag**: three distinct channels exist onchain. The t4.ag UI mints into `NEXT_PUBLIC_ETS_CHANNEL_NAME` (defaults to `t4.ag`). Do not confuse with `t4ag` (no dot) or `ETSChannel` (protocol default).
 
 ## Related Documentation

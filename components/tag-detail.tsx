@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { EXAMPLE_FEE_RATE, computeFeeExample, formatExampleEth, useRewardSlots } from "@/hooks/use-reward-slots";
 import { useTagDetail } from "@/hooks/use-tag-detail";
 import { CHAIN, ETSCAN_URL, EXPLORER_URL } from "@/lib/config";
 import {
@@ -114,7 +113,6 @@ function NotFoundState({ tagName }: { tagName: string }) {
 export function TagDetail({ tagName }: { tagName: string }) {
   const [retryCount, setRetryCount] = useState(0);
   const { tag, isLoading, error, indexedBlockTimestamp } = useTagDetail(tagName, { retryKey: retryCount });
-  const { split: rewardSplit } = useRewardSlots();
 
   const shareUrls = useMemo(() => {
     if (!tag) return null;
@@ -137,13 +135,7 @@ export function TagDetail({ tagName }: { tagName: string }) {
   const lagSeconds = indexLagSeconds(indexedBlockTimestamp);
   const showLagBanner = isIndexLagging(lagSeconds);
 
-  const creatorEarnings = formatEthValue(tag.creatorEarningsEth);
-  const minterEarnings = formatEthValue(tag.minterEarningsEth);
-  const channelEarnings = formatEthValue(tag.channelEarningsEth);
-  const protocolEarnings = formatEthValue(tag.protocolEarningsEth);
-  const totalFees = formatEthValue(tag.totalFeesEth);
-  const hasEarnings = creatorEarnings || minterEarnings || channelEarnings || protocolEarnings || totalFees;
-  const feeExample = rewardSplit ? computeFeeExample(rewardSplit) : null;
+  const tradeTax = formatEthValue(tag.coinTaxAccruedEth);
 
   return (
     <div className="space-y-10">
@@ -347,70 +339,24 @@ export function TagDetail({ tagName }: { tagName: string }) {
         </div>
       )}
 
-      {/* Fees — mechanism + per-1-ETH distribution + actuals.
-       *
-       * rewardSplit reflects the CURRENT admin config on ETSToken. Pools minted before
-       * a setRewardSlots() change keep their original BPS baked into their Clanker locker;
-       * surfacing that would require a subgraph schema extension.
+      {/* Fees — the coin's creator share of the trade tax goes to the ETS platform
+       * (ClankerV5Launcher: creatorAllocationShare is FULL_SHARE, and the coin's creator and
+       * creator fee recipient are the platform address). Clanker's own fee is not ETS's.
+       * Actuals from the subgraph's coinTaxAccruedEth (creator tax only). No rate is stated:
+       * none is read onchain.
        */}
-      {minted && feeExample && (
+      {minted && (
         <div className="space-y-4">
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Fees</p>
           <div className="space-y-3 text-base leading-relaxed text-muted-foreground">
-            <p>Every swap on the pool pays a trading fee — around 1%.</p>
-            <p>
-              For every <span className="font-mono text-foreground">1 ETH</span> swapped: creator earns{" "}
-              <span className="font-mono font-semibold text-foreground">
-                {formatExampleEth(feeExample.creator)} ETH
-              </span>{" "}
-              · minter{" "}
-              <span className="font-mono font-semibold text-foreground">{formatExampleEth(feeExample.minter)} ETH</span>{" "}
-              · channel{" "}
-              <span className="font-mono font-semibold text-foreground">
-                {formatExampleEth(feeExample.channel)} ETH
-              </span>{" "}
-              · protocol{" "}
-              <span className="font-mono font-semibold text-foreground">
-                {formatExampleEth(feeExample.protocol)} ETH
-              </span>
-              .
-            </p>
-            {hasEarnings ? (
+            <p>Each trade pays a tax. The coin&apos;s creator share goes to the ETS platform.</p>
+            {tradeTax ? (
               <p>
-                Paid so far:{" "}
-                {totalFees && (
-                  <>
-                    <span className="font-mono font-semibold text-foreground">{totalFees} ETH</span> total
-                    {(creatorEarnings || minterEarnings || channelEarnings || protocolEarnings) && " — "}
-                  </>
-                )}
-                {creatorEarnings && (
-                  <>
-                    creator <span className="font-mono font-semibold text-foreground">{creatorEarnings} ETH</span>
-                  </>
-                )}
-                {creatorEarnings && (minterEarnings || channelEarnings || protocolEarnings) && " · "}
-                {minterEarnings && (
-                  <>
-                    minter <span className="font-mono font-semibold text-foreground">{minterEarnings} ETH</span>
-                  </>
-                )}
-                {minterEarnings && (channelEarnings || protocolEarnings) && " · "}
-                {channelEarnings && (
-                  <>
-                    channel <span className="font-mono font-semibold text-foreground">{channelEarnings} ETH</span>
-                  </>
-                )}
-                {channelEarnings && protocolEarnings && " · "}
-                {protocolEarnings && (
-                  <>
-                    protocol <span className="font-mono font-semibold text-foreground">{protocolEarnings} ETH</span>
-                  </>
-                )}
-                .
+                <span className="font-mono font-semibold text-foreground">{tradeTax} ETH</span> credited to the ETS
+                platform.
               </p>
             ) : (
-              <p className="italic">No trading fees paid.</p>
+              <p className="italic">No trade tax paid.</p>
             )}
           </div>
         </div>
