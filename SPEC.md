@@ -32,7 +32,7 @@ No server actions. No API routes. All onchain reads via wagmi + viem; all indexe
 | `ETSAccessControls` | Channel address lookup | `lib/vendor/contracts/` |
 | `ETSChannel` | `getOrCreateTagIds(["#x"])` (new tags, no value), then `mintTagCoin(tagId, mint)` with `mint` and `value` from `prepareTagCoinMint` (`lib/vendor/contracts/tagCoinMint.ts`, ttl 600 s, no buy) | `lib/vendor/contracts/` |
 | `ClankerV5Launcher`, Clanker v5 factory | Read by `prepareTagCoinMint` (venue terms, coin address preview) | `lib/vendor/contracts/` |
-| Clanker | Trade link (external redirect to clanker.world) | N/A — URL only |
+| Clanker | Trade link (external redirect to clanker.world); disabled, shown as "Coming soon" | N/A — URL only |
 
 ## Subgraph Queries
 

@@ -4,13 +4,14 @@ import { Button } from "@/components/ui/button";
 import { useTagDetail } from "@/hooks/use-tag-detail";
 import { CHAIN, ETSCAN_URL, EXPLORER_URL } from "@/lib/config";
 import {
+  NO_COIN_SUMMARY,
+  NO_TAGGING_RECORDS,
   TAG_STATE_LABEL,
   formatLag,
   indexLagSeconds,
   isIndexLagging,
   mintCtaLabel,
   newTagSummary,
-  noCoinSummary,
   shareTextForMinted,
   shareTextForNoCoin,
   tagState,
@@ -181,12 +182,15 @@ export function TagDetail({ tagName }: { tagName: string }) {
       {/* Primary action block — minted flow */}
       {minted && tag.coinAddress && shareUrls ? (
         <div className="space-y-4">
-          <Button asChild size="lg" className="gap-2">
-            <a href={`https://clanker.world/clanker/${tag.coinAddress}`} target="_blank" rel="noopener noreferrer">
+          {/* Trade link disabled (owner, 2026-12-20). When it returns:
+           * https://clanker.world/clanker/${tag.coinAddress}, new tab. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Button size="lg" className="gap-2" disabled>
               Trade on Clanker
               <ExternalLink className="h-4 w-4" />
-            </a>
-          </Button>
+            </Button>
+            <span className="text-sm text-muted-foreground">Coming soon</span>
+          </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
             <a
               href={`${ETSCAN_URL}/tags/${tag.id}`}
@@ -228,7 +232,7 @@ export function TagDetail({ tagName }: { tagName: string }) {
         /* On ETS (in use, or created with no records), no coin yet */
         !minted && (
           <div className="space-y-4">
-            <p className="max-w-prose text-base leading-relaxed text-muted-foreground">{noCoinSummary(tag)}</p>
+            <p className="max-w-prose text-base leading-relaxed text-muted-foreground">{NO_COIN_SUMMARY}</p>
             <Button asChild size="lg">
               <Link href={`/tag/${tag.machineName}/mint`}>{mintCtaLabel(tag.displayVersion)}</Link>
             </Button>
@@ -320,32 +324,36 @@ export function TagDetail({ tagName }: { tagName: string }) {
         </p>
       </div>
 
-      {/* Usage — minted tags only; the in-use body above already states the count */}
-      {minted && (
-        <div className="space-y-4">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Usage</p>
-          <p className="text-base leading-relaxed text-muted-foreground">
-            Used in <span className="font-semibold text-foreground">{tag.tagAppliedInTaggingRecord}</span>{" "}
-            <a
-              href={`${ETSCAN_URL}/tags/${tag.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 text-primary hover:underline"
-            >
-              tagging record{tag.tagAppliedInTaggingRecord === "1" ? "" : "s"}
-              <ExternalLink className="h-3 w-3" />
-            </a>
-            {tag.tagRemovedFromTaggingRecord !== "0" && (
-              <>
-                {" "}
-                and removed <span className="font-semibold text-foreground">{tag.tagRemovedFromTaggingRecord}</span>{" "}
-                time{tag.tagRemovedFromTaggingRecord === "1" ? "" : "s"}
-              </>
-            )}
-            .
-          </p>
-        </div>
-      )}
+      {/* Usage — every tag on ETS, minted or not */}
+      <div className="space-y-4">
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Usage</p>
+        <p className="text-base leading-relaxed text-muted-foreground">
+          {tag.tagAppliedInTaggingRecord === "0" ? (
+            NO_TAGGING_RECORDS
+          ) : (
+            <>
+              Used in <span className="font-semibold text-foreground">{tag.tagAppliedInTaggingRecord}</span>{" "}
+              <a
+                href={`${ETSCAN_URL}/tags/${tag.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 text-primary hover:underline"
+              >
+                tagging record{tag.tagAppliedInTaggingRecord === "1" ? "" : "s"}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+              {tag.tagRemovedFromTaggingRecord !== "0" && (
+                <>
+                  {" "}
+                  and removed <span className="font-semibold text-foreground">{tag.tagRemovedFromTaggingRecord}</span>{" "}
+                  time{tag.tagRemovedFromTaggingRecord === "1" ? "" : "s"}
+                </>
+              )}
+              .
+            </>
+          )}
+        </p>
+      </div>
 
       {/* Fees — the coin's creator share of the trade tax goes to the ETS platform
        * (ClankerV5Launcher: creatorAllocationShare is FULL_SHARE, and the coin's creator and

@@ -41,10 +41,12 @@ House copy rule (AGENTS.md "state the fact and stop"): no coaching or qualifying
 
 A tag passes through three UI states (labels live in `lib/tag-copy.ts`):
 1. **New** — nobody has used the hashtag on ETS (no subgraph match). "Nobody has used #x on ETS yet." CTA "Mint #x".
-2. **In use** — tag exists on ETS (status `REGISTERED`) and has been applied in at least one tagging record, no coin. "Used in N tagging records. No coin yet." CTA "Mint #x".
-3. **Minted** — coin deployed (status `TOKENIZED`). Trade + share affordances.
+2. **In use** — tag exists on ETS (status `REGISTERED`) and has been applied in at least one tagging record, no coin. "No TAG coin yet." above the CTA "Mint #x"; the Usage section reads "Used in N tagging records.", with "tagging records" linked to Tagscan.
+3. **Minted** — coin deployed (status `TOKENIZED`). Share affordances; the "Trade on Clanker" button is disabled with "Coming soon" beside it (owner decision 2026-12-20).
 
-Edge case (owner decision 2026-11-25): a `REGISTERED` tag with **0** tagging records (e.g. a bare tag created via CLI) is **Created**, not "In use": "Created on ETS. No tagging records yet. No coin yet." CTA "Mint #x". It never reads "Used in 0 tagging records".
+Edge case (owner decision 2026-11-25): a `REGISTERED` tag with **0** tagging records (e.g. a bare tag created via CLI) is **Created**, not "In use": "No TAG coin yet." above the CTA "Mint #x", and the Usage section reads "No tagging records yet." It never reads "Used in 0 tagging records".
+
+Every tag on ETS, minted or not, has the same Usage section below Provenance (owner decision 2026-12-20).
 
 The tag detail eyebrow and the search badge reflect this state. See `components/tag-detail.tsx`.
 

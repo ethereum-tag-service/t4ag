@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  CREATED_SUMMARY,
+  NO_COIN_SUMMARY,
+  NO_TAGGING_RECORDS,
   TAG_STATE_LABEL,
   formatLag,
-  inUseSummary,
   indexLagSeconds,
   isIndexLagging,
   mintCtaLabel,
   newTagSummary,
-  noCoinSummary,
   shareTextForMintSuccess,
   shareTextForMinted,
   shareTextForNoCoin,
@@ -70,9 +69,9 @@ describe("zero-record (created) tag copy", () => {
   const created = makeTag({ tagAppliedInTaggingRecord: "0" });
 
   it("never says 'In use' or '0 tagging records'", () => {
-    expect(noCoinSummary(created)).toBe("Created on ETS. No tagging records yet. No coin yet.");
-    expect(noCoinSummary(created)).toBe(CREATED_SUMMARY);
-    expect(noCoinSummary(created)).not.toMatch(/in use|0 tagging/i);
+    expect(NO_COIN_SUMMARY).toBe("No TAG coin yet.");
+    expect(NO_TAGGING_RECORDS).toBe("No tagging records yet.");
+    expect(NO_TAGGING_RECORDS).not.toMatch(/in use|0 tagging/i);
     expect(shareTextForNoCoin(created)).toBe("#erc20 is on ETS. No coin yet. Mint it on t4.ag.");
   });
 
@@ -80,8 +79,7 @@ describe("zero-record (created) tag copy", () => {
     expect(mintCtaLabel(created.displayVersion)).toBe("Mint #erc20");
   });
 
-  it("in-use tags keep the usage sentence", () => {
-    expect(noCoinSummary(makeTag({ tagAppliedInTaggingRecord: "3" }))).toBe("Used in 3 tagging records. No coin yet.");
+  it("in-use tags share as in use", () => {
     expect(shareTextForNoCoin(makeTag())).toBe("#erc20 is in use on ETS. No coin yet. Mint it on t4.ag.");
   });
 });
@@ -89,12 +87,11 @@ describe("zero-record (created) tag copy", () => {
 describe("tagging record counts", () => {
   it("uses the singular for one record", () => {
     expect(taggingRecordCount("1")).toBe("1 tagging record");
-    expect(inUseSummary("1")).toBe("Used in 1 tagging record. No coin yet.");
   });
 
   it("uses the plural otherwise", () => {
     expect(taggingRecordCount(0)).toBe("0 tagging records");
-    expect(inUseSummary("12")).toBe("Used in 12 tagging records. No coin yet.");
+    expect(taggingRecordCount("12")).toBe("12 tagging records");
   });
 });
 
@@ -139,10 +136,10 @@ describe("share text", () => {
     const texts = [
       shareTextForNoCoin(makeTag()),
       shareTextForNoCoin(makeTag({ tagAppliedInTaggingRecord: "0" })),
-      CREATED_SUMMARY,
+      NO_COIN_SUMMARY,
+      NO_TAGGING_RECORDS,
       shareTextForMintSuccess("erc20"),
       shareTextForMinted(makeTag({ status: "TOKENIZED", mintedAt: "1795640000" }), now),
-      inUseSummary("3"),
       newTagSummary("erc20"),
     ];
     for (const text of texts) {
