@@ -21,6 +21,9 @@ Next.js (App Router) frontend for minting TAG coins for hashtags on Base Sepolia
 | `GET /what` | FAQ |
 | `GET /tag/[name]` | Tag detail (three states: New / In use / Minted) |
 | `GET /tag/[name]/mint` | Mint form (`minter` wallet → t4.ag channel → ETSToken → ClankerV5Launcher) |
+| `GET /og` | Link-preview image (1200×630 PNG) for the homepage and `/what` |
+| `GET /tag/[name]/og` | Link-preview image for a tag page and its mint page: the hashtag, from the URL alone |
+| `GET /icon` | Favicon |
 
 No server actions. No API routes. All onchain reads via wagmi + viem; all indexed reads via the public data endpoint over HTTP.
 
@@ -80,6 +83,7 @@ Any ETS subgraph schema change affecting these fields requires coordinated updat
 - **Testnet notice** (owner, 2026-12-02): on a testnet deployment (`IS_TESTNET` in `lib/config.ts`, the chain's own `testnet` flag; Base Sepolia sets it) every page shows "Testnet. Data may be reset at any time and has no financial value." verbatim, as a band above the nav in `SiteNav` (`components/testnet-notice.tsx`), `Testnet.` in bold. A mainnet chain shows nothing
 - **Index-lag notice**: shown on tag detail only when the subgraph's `_meta.block.timestamp` trails wall-clock by more than 60 s
 - **Mint flow**: a tag with no onchain ID takes two wallet confirmations, shown as "Step 1 of 2: Create #x on ETS." and "Step 2 of 2: Mint the coin."; a tag that exists takes one. While the mint is prepared the card reads "Preparing the mint." with the count of coin addresses tried. A failure shows "Mint failed" and the cause (`lib/mint-plan.ts`); after a creation it adds "#x is on ETS. Try again mints its coin." No initial buy
+- **Link previews**: every page states its own title, canonical URL, and Open Graph / Twitter fields with an explicit image (`lib/site-metadata.ts`). Tag pages are titled "#x on t4.ag", the mint page "Mint #x on t4.ag". The images are drawn by `next/og` from `lib/og-card.tsx` with no subgraph query, so a card shows the hashtag but not its state. Share text never names t4.ag: Farcaster turns a bare domain into a second card
 - **Fees block** (minted tags): "Each trade pays a tax. The coin's creator share goes to the ETS platform." and the coin's `coinTaxAccruedEth` (creator tax only) ("{n} ETH credited to the ETS platform.", or "No trade tax paid."). No rate is shown: none is read onchain
 
 ## Changed By

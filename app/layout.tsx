@@ -1,4 +1,5 @@
 import { Toaster } from "@/components/ui/sonner";
+import { SITE_TITLE, SITE_URL, pageMetadata } from "@/lib/site-metadata";
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Figtree, JetBrains_Mono, Spectral } from "next/font/google";
@@ -28,8 +29,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "t4.ag — Mint a coin for any hashtag",
-  description: "Mint a TAG coin for any hashtag. One coin per hashtag. Powered by ETS.",
+  metadataBase: new URL(SITE_URL),
+  ...pageMetadata(SITE_TITLE, "/"),
 };
 
 export const viewport: Viewport = {

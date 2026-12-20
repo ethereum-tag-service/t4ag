@@ -70,14 +70,18 @@ export function shareTextForMinted(tag: TagDetail, nowMs: number = Date.now()): 
   return `${tag.displayVersion} is a TAG coin on Base.`;
 }
 
-/** Share text for a tag on ETS without a coin ("created" or "in-use"). */
+/**
+ * Share text for a tag on ETS without a coin ("created" or "in-use"). No share
+ * text names t4.ag: Farcaster turns a bare domain into a second link card, and
+ * the tag URL travels with the post.
+ */
 export function shareTextForNoCoin(tag: TagDetail): string {
   const where = tagState(tag) === "created" ? "on ETS" : "in use on ETS";
-  return `${tag.displayVersion} is ${where}. No coin yet. Mint it on t4.ag.`;
+  return `${tag.displayVersion} is ${where}. No coin yet.`;
 }
 
 export function shareTextForMintSuccess(tagName: string): string {
-  return `I minted #${tagName} as a TAG coin on t4.ag.`;
+  return `I minted #${tagName} as a TAG coin.`;
 }
 
 /**

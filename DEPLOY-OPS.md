@@ -12,6 +12,7 @@ All `NEXT_PUBLIC_*` — client-side visible, set in Vercel project settings.
 | `NEXT_PUBLIC_ETS_CHANNEL_NAME` | No | `t4.ag` | Channel name resolved onchain for mints |
 | `NEXT_PUBLIC_EXPLORER_URL` | No | `https://sepolia.basescan.org` | Block explorer base URL |
 | `NEXT_PUBLIC_ETSCAN_URL` | No | `https://sepolia.scan.ets.xyz` | Tagscan base URL for "View on Tagscan" links |
+| `NEXT_PUBLIC_SITE_URL` | No | `https://sepolia.t4.ag` (a Vercel preview: its deployment URL) | Origin for absolute link-preview URLs (`og:image`, `og:url`, canonical) |
 | `NEXT_PUBLIC_RPC_URL` | No | Chain default | JSON-RPC URL (wagmi uses public default) |
 
 Copy `.env.example` to `.env.local` for local dev. Vercel environments pull from project settings.

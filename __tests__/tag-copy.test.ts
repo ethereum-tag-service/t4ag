@@ -72,7 +72,7 @@ describe("zero-record (created) tag copy", () => {
     expect(NO_COIN_SUMMARY).toBe("No TAG coin yet.");
     expect(NO_TAGGING_RECORDS).toBe("No tagging records yet.");
     expect(NO_TAGGING_RECORDS).not.toMatch(/in use|0 tagging/i);
-    expect(shareTextForNoCoin(created)).toBe("#erc20 is on ETS. No coin yet. Mint it on t4.ag.");
+    expect(shareTextForNoCoin(created)).toBe("#erc20 is on ETS. No coin yet.");
   });
 
   it("still offers Mint", () => {
@@ -80,7 +80,7 @@ describe("zero-record (created) tag copy", () => {
   });
 
   it("in-use tags share as in use", () => {
-    expect(shareTextForNoCoin(makeTag())).toBe("#erc20 is in use on ETS. No coin yet. Mint it on t4.ag.");
+    expect(shareTextForNoCoin(makeTag())).toBe("#erc20 is in use on ETS. No coin yet.");
   });
 });
 
@@ -130,6 +130,17 @@ describe("share text", () => {
     expect(shareTextForMinted(makeTag({ status: "TOKENIZED", mintedAt: "1795000000" }), now)).toBe(
       "#erc20 is a TAG coin on Base.",
     );
+  });
+
+  it("never names a domain, which Farcaster would turn into a second link card", () => {
+    const texts = [
+      shareTextForNoCoin(makeTag()),
+      shareTextForNoCoin(makeTag({ tagAppliedInTaggingRecord: "0" })),
+      shareTextForMintSuccess("erc20"),
+      shareTextForMinted(makeTag({ status: "TOKENIZED", mintedAt: "1795640000" }), now),
+    ];
+    for (const text of texts) expect(text).not.toMatch(/t4\.ag/i);
+    expect(shareTextForMintSuccess("erc20")).toBe("I minted #erc20 as a TAG coin.");
   });
 
   it("never uses retired verbs or coaching copy", () => {

@@ -1,7 +1,10 @@
 import { Providers } from "@/components/providers";
 import { SiteNav } from "@/components/site-nav";
+import { pageMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import type { ReactNode } from "react";
+
+export const metadata = pageMetadata("What is t4.ag?", "/what");
 
 type Faq = { q: string; a: ReactNode };
 
