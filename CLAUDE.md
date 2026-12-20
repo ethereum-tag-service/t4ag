@@ -27,6 +27,9 @@ This repo was split out of the ETS monorepo (`apps/t4ag`) at ETS commit `286be69
 - `components/mint-tag-form.tsx` — mint form + wallet flow states
 - `components/tag-detail.tsx` — three-state view, fees block, dynamic share text
 - `components/search-typeahead.tsx` — arrow-key nav + `/` global shortcut
+- `lib/site-metadata.ts` — `pageMetadata`: title, canonical URL, Open Graph / Twitter fields and image for one page; `SITE_URL`
+- `lib/og-card.tsx` — link-preview artwork and the icon (`next/og`), served by `app/og/route.tsx`, `app/tag/[name]/og/route.tsx`, `app/icon.tsx`; fonts in `assets/fonts/`
+- `lib/tag-name.ts` — `parseTagParam`: the tag name in a `/tag/[name]` URL, or null
 
 ## Lexicon (Policy 4)
 
@@ -63,6 +66,7 @@ On ETS v2 a coin's creator share of the trade tax goes to the ETS platform in fu
 - **`.env.local` overrides** the `SUBGRAPH_URL` default in `lib/config.ts` (the public data endpoint, `https://sepolia.data.ets.xyz/graphql`). Check both when debugging a version mismatch. The subgraph version behind the default is the data endpoint's `SUBGRAPH_URL`, not a t4.ag setting.
 - **Data endpoint rate limits** apply per visitor (10 queries per 60 s, 50 per 600 s) and a global budget is shared. Every new query or poll spends them: keep polling through `lib/poll.ts` (60 s, visible tabs only) and queries through `query()` in `lib/subgraph.ts` (GET, `Retry-After` backoff). See SPEC.md "Subgraph Queries".
 - **Subgraph GraphQL schema skew**: there is no tolerance. A field the deployed subgraph lacks fails the whole document (v0.1.6 removed the per-role earnings fields and `poolId`, which took tag detail, search and the mint lookup down). Check fragment changes against the deployed version before shipping.
+- **Link previews**: a page that sets `openGraph` replaces its parent's whole, image included, so every page goes through `pageMetadata`, which names the image. The cards query no subgraph (crawlers would spend the shared budget). Share text must not contain `t4.ag` or any bare domain: Farcaster embeds it as a second card.
 - **Wallet hydration**: `mounted` gate in `mint-tag-form.tsx` keeps SSR/client in sync. Don't read wallet state in `useMemo` without it or you'll hit hydration mismatches.
 - **ETSChannel vs t4.ag vs t4ag**: three distinct channels exist onchain. The t4.ag UI mints into `NEXT_PUBLIC_ETS_CHANNEL_NAME` (defaults to `t4.ag`). Do not confuse with `t4ag` (no dot) or `ETSChannel` (protocol default).
 

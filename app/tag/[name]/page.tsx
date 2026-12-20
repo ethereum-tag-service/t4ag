@@ -2,20 +2,22 @@ import { Footer } from "@/components/footer";
 import { Providers } from "@/components/providers";
 import { SiteNav } from "@/components/site-nav";
 import { TagDetail } from "@/components/tag-detail";
+import { pageMetadata, tagImagePath } from "@/lib/site-metadata";
+import { parseTagParam } from "@/lib/tag-name";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-function isValidTagName(normalized: string): boolean {
-  return normalized.length >= 2 && normalized.length <= 32 && /^[a-z0-9_]+$/.test(normalized);
+type Props = { params: Promise<{ name: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const tagName = parseTagParam((await params).name);
+  return tagName ? pageMetadata(`#${tagName} on t4.ag`, `/tag/${tagName}`, tagImagePath(tagName)) : {};
 }
 
-export default async function TagDetailPage({ params }: { params: Promise<{ name: string }> }) {
-  const { name } = await params;
-  const normalized = decodeURIComponent(name).toLowerCase().replace(/^#/, "").trim();
-
-  if (!isValidTagName(normalized)) {
-    notFound();
-  }
+export default async function TagDetailPage({ params }: Props) {
+  const normalized = parseTagParam((await params).name);
+  if (!normalized) notFound();
 
   return (
     <Providers>
