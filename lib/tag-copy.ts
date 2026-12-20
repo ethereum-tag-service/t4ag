@@ -34,17 +34,11 @@ export function taggingRecordCount(count: string | number): string {
   return `${n} tagging record${n === 1 ? "" : "s"}`;
 }
 
-/** Body line for a tag used in tagging records but without a coin. */
-export function inUseSummary(tagAppliedInTaggingRecord: string): string {
-  return `Used in ${taggingRecordCount(tagAppliedInTaggingRecord)}. No coin yet.`;
-}
+/** Line above the Mint button for any tag that exists on ETS without a coin ("created" or "in-use"). */
+export const NO_COIN_SUMMARY = "No TAG coin yet.";
 
-export const CREATED_SUMMARY = "Created on ETS. No tagging records yet. No coin yet.";
-
-/** Body line for any tag that exists on ETS without a coin ("created" or "in-use"). */
-export function noCoinSummary(tag: { status: TagStatus; tagAppliedInTaggingRecord: string }): string {
-  return tagState(tag) === "created" ? CREATED_SUMMARY : inUseSummary(tag.tagAppliedInTaggingRecord);
-}
+/** Usage section line for a tag in no tagging record. It never reads "Used in 0 tagging records". */
+export const NO_TAGGING_RECORDS = "No tagging records yet.";
 
 export function newTagSummary(tagName: string): string {
   return `Nobody has used #${tagName} on ETS yet.`;
