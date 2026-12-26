@@ -7,8 +7,7 @@ import type { Metadata } from "next";
 
 export const SITE_NAME = "t4.ag";
 export const SITE_TITLE = "t4.ag — Mint a coin for any hashtag";
-export const SITE_DESCRIPTION =
-  "A hashtag registrar, built on ETS. Mint a TAG coin for any hashtag. One coin per hashtag.";
+export const SITE_DESCRIPTION = "Mint a coin for any hashtag, built on ETS. One coin per hashtag.";
 
 /**
  * Origin that absolute preview URLs are built on. `NEXT_PUBLIC_SITE_URL` wins;

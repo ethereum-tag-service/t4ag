@@ -8,9 +8,7 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-3 md:gap-12">
           <div className="max-w-md space-y-3 md:col-span-2">
             <div className="font-display text-xl font-semibold">t4.ag</div>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              A hashtag registrar, built on ETS. One TAG coin per hashtag.
-            </p>
+            <p className="text-sm leading-relaxed text-muted-foreground">Mint a coin for any hashtag, built on ETS.</p>
           </div>
 
           <nav className="space-y-2 text-sm">
@@ -37,7 +35,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col-reverse gap-3 border-t border-border/40 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>Built on ETS</span>
+          <span>One coin per hashtag.</span>
           <span>
             Live on <span className="text-foreground/80">{CHAIN.name}</span> (testnet)
           </span>
