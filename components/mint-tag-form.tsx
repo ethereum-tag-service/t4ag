@@ -1,11 +1,12 @@
 "use client";
 
+import { TestEthLink } from "@/components/testnet-notice";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { useResolvedChannel } from "@/hooks/use-resolved-channel";
 import { pendingTagLookup, useTagDetail } from "@/hooks/use-tag-detail";
-import { CHAIN, CHAIN_ID, DEPLOYMENT_ENV, EXPLORER_URL } from "@/lib/config";
+import { CHAIN, CHAIN_ID, DEPLOYMENT_ENV, EXPLORER_URL, IS_TESTNET } from "@/lib/config";
 import {
   MintFlowError,
   type MintProgress,
@@ -108,7 +109,11 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const { address, isConnected, chainId } = useAccount();
-  const { data: balance } = useBalance({ address, query: { enabled: !!address } });
+  const { data: balance } = useBalance({
+    address,
+    chainId: CHAIN_ID,
+    query: { enabled: !!address, refetchOnWindowFocus: "always" },
+  });
   const publicClient = usePublicClient({ chainId: CHAIN_ID });
   const { writeContractAsync, isPending } = useWriteContract();
   const { switchChain, isPending: isSwitchingChain } = useSwitchChain();
@@ -137,8 +142,7 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
     };
   }, [tagName]);
 
-  const balanceWei = balance?.value ?? BigInt(0);
-
+  const needsFunds = error && /not hold enough ETH|insufficient (funds|balance)|not enough ETH/i.test(error);
   const needsChainSwitch = mounted && isConnected && !isCorrectChain;
   const ctaLabel = needsChainSwitch
     ? isSwitchingChain
@@ -397,6 +401,11 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
                 {notConfirmed ? "Not confirmed yet" : "Mint failed"}
               </p>
               <p className="text-sm text-foreground">{error ?? "Something went wrong. Please try again."}</p>
+              {IS_TESTNET && needsFunds && (
+                <p className="text-sm">
+                  <TestEthLink />
+                </p>
+              )}
               {created && !existingTag && (
                 <p className="text-sm text-muted-foreground">#{tagName} is on ETS. Try again mints its coin.</p>
               )}
@@ -448,12 +457,20 @@ export function MintTagForm({ tagName }: MintTagFormProps) {
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Wallet balance</span>
-                <span className="font-mono text-foreground">{formatEthAmount(balanceWei)} ETH</span>
+                <span className="font-mono text-foreground">
+                  {balance ? `${formatEthAmount(balance.value)} ETH` : "—"}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Network fee</span>
                 <span className="text-muted-foreground">Shown in wallet</span>
               </div>
+              {IS_TESTNET && (
+                <p className="pt-1">
+                  {balance?.value === BigInt(0) && "You need test ETH to mint. "}
+                  <TestEthLink />
+                </p>
+              )}
             </div>
           )}
 
