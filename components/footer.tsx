@@ -9,7 +9,7 @@ export function Footer() {
           <div className="max-w-md space-y-3 md:col-span-2">
             <div className="font-display text-xl font-semibold">t4.ag</div>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              TAG coins for hashtags, built on ETS. One coin per hashtag.
+              A hashtag registrar, built on ETS. One TAG coin per hashtag.
             </p>
           </div>
 
@@ -37,7 +37,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col-reverse gap-3 border-t border-border/40 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>Powered by ETS</span>
+          <span>Built on ETS</span>
           <span>
             Live on <span className="text-foreground/80">{CHAIN.name}</span> (testnet)
           </span>
