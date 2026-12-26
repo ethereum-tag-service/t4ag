@@ -152,7 +152,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: OG_COLORS.mutedForeground }}
         >
           <div>One coin per hashtag.</div>
-          <div>Powered by ETS</div>
+          <div>Built on ETS</div>
         </div>
       </div>
     </div>
