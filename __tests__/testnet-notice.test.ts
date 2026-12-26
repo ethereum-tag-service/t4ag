@@ -16,7 +16,7 @@ describe("testnet notice", () => {
   it("renders the sentence with its lead in <strong> on a testnet", () => {
     const html = renderToStaticMarkup(createElement(TestnetNotice));
     expect(html).toMatch(
-      /^<p [^>]*><strong [^>]*>Testnet\.<\/strong> Data may be reset at any time and has no financial value\.<\/p>$/,
+      /^<p [^>]*><strong [^>]*>Testnet\.<\/strong> Data may be reset at any time and has no financial value\. <a href="https:\/\/ets\.xyz\/faucet" [^>]*>Get Base Sepolia ETH<\/a><\/p>$/,
     );
   });
 
