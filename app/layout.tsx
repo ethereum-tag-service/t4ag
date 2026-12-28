@@ -3,7 +3,6 @@ import { SITE_TITLE, SITE_URL, pageMetadata } from "@/lib/site-metadata";
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Figtree, JetBrains_Mono, Spectral } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -45,28 +44,40 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <GoogleTag />
+      </head>
       <body
         className={`${figtree.variable} ${spectral.variable} ${jetbrainsMono.variable} font-sans antialiased bg-background text-foreground min-h-screen`}
       >
         {children}
         <Toaster />
         <Analytics />
-        {process.env.VERCEL_ENV === "production" && (
-          <Script id="ets-analytics">{`
-            if (location.hostname === "sepolia.t4.ag" || location.hostname === "t4.ag") {
-              const id = "G-Q5H2FK7PK9";
-              window.dataLayer = window.dataLayer || [];
-              window.gtag = function () { window.dataLayer.push(arguments); };
-              window.gtag("js", new Date());
-              window.gtag("config", id, { surface: "t4ag", env: "production" });
-              const loader = document.createElement("script");
-              loader.async = true;
-              loader.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
-              document.head.appendChild(loader);
-            }
-          `}</Script>
-        )}
       </body>
     </html>
+  );
+}
+
+const GA_ID = "G-Q5H2FK7PK9";
+
+const GA_CONFIG = `window["ga-disable-${GA_ID}"] = !["sepolia.t4.ag", "t4.ag"].includes(location.hostname);
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag("js", new Date());
+gtag("config", "${GA_ID}", { surface: "t4ag", env: "production" });`;
+
+/**
+ * GA4, production builds only; `ga-disable` turns it off on any other hostname (the project's *.vercel.app URLs).
+ * Plain script tags, not next/script: Search Console verifies the site by finding this snippet in the <head> of the
+ * served HTML, and next/script adds it from JavaScript after the page loads.
+ */
+function GoogleTag() {
+  if (process.env.VERCEL_ENV !== "production") return null;
+  return (
+    <>
+      <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />
+      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: fixed text, no user input */}
+      <script id="ets-analytics" dangerouslySetInnerHTML={{ __html: GA_CONFIG }} />
+    </>
   );
 }
